@@ -1,0 +1,854 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,
+  pdftitle={Conway's Thrackle Conjecture for n <= 14 and the Sharp 5/4 Upper Bound via Formally Verified SAT Proofs},
+  pdfauthor={Chucheng Xiang}]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\RP}{\mathbb{RP}^2}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\DB}{\mathrm{DB}}
+
+\title{\bfseries Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound via Formally Verified SAT Proofs}
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}. Code, verification manifests, and independent audit suite: \url{https://github.com/xccElephant/conway-thrackle-5-4}.\\Certified CNF+LRAT proof dataset: \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} (Zenodo DataCite DOI mirror linked in the repository once minted).}}
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A \emph{plane thrackle} is a drawing of a finite simple graph $G = (V,E)$ in the plane such that every two distinct edges intersect in exactly one point, either at a common endpoint or at a single proper transverse crossing. Conway's Thrackle Conjecture asserts that every thrackleable graph on $n$ vertices has at most $n$ edges. Let $t(n)$ denote the maximum number of edges in an $n$-vertex thrackleable graph and $C_{78} := \sup_{n \ge 1} t(n)/n$.
+
+In this paper we establish four main results. First, extending the $n \le 12$ census of Pammer (2014) and Simon (2026) by two full vertices, we prove that Conway's Thrackle Conjecture holds for all $n \le 14$ (Theorem~\ref{thm:n14}), via complete censuses of all $40$ minimal $13$-vertex bicycles and all $48$ minimal $14$-vertex bicycles. Second, we prove that five key $15$- and $16$-vertex generalized dumbbells---$\DB(6,12,-2)$, $\DB(8,8,0)$, $\DB(8,10,-2)$, $\DB(8,8,1)$, and $\DB(8,10,-1)$---are not thrackleable (Theorem~\ref{thm:1516}), using an exact orientable combinatorial-map SAT/CEGAR encoding with zero reflection symmetry breaking and exhaustive $2^3 = 8$ Boolean cube-splitting for the $16$-vertex targets. Every single UNSAT refutation ($107$ distinct proof units across $93$ distinct graphs, totaling $86{,}489{,}819$ DRAT proof steps) is independently certified by \texttt{strict\_rup\_check}, \texttt{lrat-check}, and the HOL4/CakeML formally verified checker \texttt{CakeLPR}. Third, combining these obstructions with a neutral-edge-gap discharging argument on possibly non-simple $\RP$ facial walks (via Karp's maximum cycle-mean theorem to target charge $d^* = 10$) and a block-cut reduction applied directly to the Conway-doubled bipartite graph, we prove that every thrackleable graph on $n \ge 5$ vertices satisfies $m \le \lfloor 5(n-1)/4 \rfloor$ (Theorem~\ref{thm:bound}), whence $t(n) < \frac{5}{4}n$ for all $n \ge 1$ and $C_{78} \le \frac{5}{4} = 1.25$---improving the recent $4/3$ record and cutting the gap to Conway's conjecture by $25\%$. Fourth, we show that the once-subdivided Cairo pentagonal tiling forms an infinite family of girth-$10$ bipartite planar graphs with no connected bicyclic subgraph on at most $16$ vertices and edge-to-vertex ratio tending to $5/4$ (Proposition~\ref{prop:cairo}), proving that $5/4$ is strictly best possible for local discharging methods based on obstructions of order at most $16$.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C10, 05C35, 05C62, 68T15, 68V15.\\
+\textbf{Keywords:} Conway's Thrackle Conjecture, thrackle, combinatorial maps, SAT solving, LRAT, CakeLPR, discharging method, real projective plane, Cairo pentagonal tiling.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+A \emph{plane thrackle} (or simply \emph{thrackle}) is a topological drawing of a finite simple graph $G = (V, E)$ in the plane $\R^2$ (equivalently on the sphere $S^2$) in which each edge is drawn as a simple Jordan arc between its endpoints, no edge passes through a non-incident vertex, no two adjacent edges cross, and every two non-adjacent edges meet at exactly one proper transverse crossing. A graph $G$ is \emph{thrackleable} if it admits a plane thrackle drawing. In the late 1960s, John H. Conway formulated the following celebrated problem (see~\cite{Woodall1971,LPS1997}):
+
+\medskip
+\noindent\textbf{Conway's Thrackle Conjecture.} \emph{Every thrackleable graph $G$ on $n = |V(G)|$ vertices has at most $n$ edges.}
+\medskip
+
+Conway's conjecture is equivalent to the assertion that no \emph{minimal bicycle}---a connected graph with $m = n + 1$ edges and minimum degree $\delta(G) \ge 2$---is thrackleable. While every cycle $C_k$ with $k \neq 4$ is thrackleable (Woodall~\cite{Woodall1971}), $C_4$ is not, and deciding thrackleability of larger bicyclic graphs quickly becomes subtle because plane thrackle drawings need not be straight-line.
+
+Let $t(n)$ denote the maximum number of edges in an $n$-vertex thrackleable graph, and let
+\[
+C_{78} := \sup_{n \ge 1} \frac{t(n)}{n}
+\]
+denote the asymptotic thrackle constant (catalogued as constant $C_{78}$ in Terence Tao's optimization constants repository~\cite{TaoConstants}). Over three decades, linear upper bounds of the form $m \le c(n-1)$ or $m \le c\,n$ have been steadily sharpened through a combination of surface embeddings (bipartite drawings in $S^2$ and parity drawings in the real projective plane $\RP$), discharging, and computer-assisted exclusion of small bicyclic subgraphs. Table~\ref{tab:prior-art} summarizes this progression.
+
+\begin{table}[htbp]
+\centering
+\caption{Historical progression of upper bounds and exact small-$n$ verifications for Conway's Thrackle Conjecture.}
+\label{tab:prior-art}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Reference & Upper bound / small-$n$ bound & Primary method \\
+\midrule
+Lov\'asz--Pach--Szegedy~\cite{LPS1997} (1997) & $m \le 2n - 3$ & Bipartite $S^2$ embedding, $C_4$ exclusion \\
+Cairns--Nikolayevsky~\cite{CN2000,CN2009} (2000, 2009) & $m \le \frac{3}{2}(n - 1)$ & Generalized thrackles, $\RP$ parity embedding \\
+Fulek--Pach~\cite{FP2011} (2011) & $m \le \frac{167}{117}n \approx 1.4274n$ & Augmented-graph planarity search \\
+Pammer~\cite{Pammer2014} (MSc, 2014) & $t(n) \le n$ ($n \le 12$) & Rotation-system enumeration \\
+Goddyn--Xu~\cite{GX2017} (2017; Xu~\cite{Xu2014}) & $m \le \frac{7}{5}(n - 1) = 1.4(n-1)$ & Planar discharging \\
+Fulek--Pach~\cite{FP2019} (2019) & $m \le 1.3984n$ & Refined discharging \\
+Xu~\cite{Xu2021} (2021) & $m \le 1.393(n - 1)$ & Refined discharging on $8$-face half-edges \\
+T\'oth / Scoppetto~\cite{Scoppetto2026} (Oct 2026) & $m \le \frac{18}{13}(n - 1) \approx 1.3846(n-1)$ & Exclusion of $\DB(6,8,-2)$ + discharging \\
+Simon~\cite{Simon2026} (Oct/Nov 2026) & $m \le \lfloor \frac{4}{3}(n - 1) \rfloor$ ($n \ge 4$) & Re-verification of $n \le 12$ + $S^2/\RP$ discharging \\
+Tomar~\cite{Tomar2026} (Nov 2026) & $m \le \frac{4}{3}(n - 1)$ ($n \ge 4$) & Exclusion of $\DB(6,8,-1), \DB(6,10,-3)$ + Lean~4 \\
+\textbf{This paper (Dec 2026)} & \textbf{$t(n) \le n$ ($n \le 14$), $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ ($n \ge 5$)} & \textbf{SAT/CEGAR + 8-cube + \texttt{CakeLPR} + gap discharging} \\
+\midrule
+Conway's Conjecture (lower) & $m \le n$ ($C_{78} = 1$) & Cycles $C_k$ ($k \ge 5$) are thrackleable \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Notation and Main Theorems}
+
+A \emph{theta graph} $\Theta(a,b,c)$ ($1 \le a \le b \le c$, $b \ge 2$) consists of two degree-$3$ vertices joined by three internally disjoint paths of lengths $a, b, c$; it has $n = a + b + c - 1$ vertices and $m = n + 1$ edges. A \emph{dumbbell} $\DB(p,q,s)$ with $3 \le p \le q$ and $s \ge 0$ consists of a $p$-cycle and a $q$-cycle sharing a single vertex when $s = 0$, or vertex-disjoint and joined by a path of length $s$ when $s \ge 1$; it has $n = p + q + s - 1$ vertices and $m = n + 1$ edges. Following the unified \emph{generalized dumbbell} convention, for $1 \le k < \min(p,q)$ we write
+\[
+\DB(p,q,-k) := \Theta(k, p-k, q-k),
+\]
+the union of a $p$-cycle and a $q$-cycle whose intersection is a single path of length $k$, having $n = p + q - k - 1$ vertices and $m = n + 1$ edges.
+
+Our four main results are as follows.
+
+\begin{theorem}[Conway's Thrackle Conjecture for $n \le 14$]
+\label{thm:n14}
+Every thrackleable graph $G$ on $n \le 14$ vertices satisfies $m \le n$.
+\end{theorem}
+
+\begin{theorem}[Five Excluded $15$- and $16$-Vertex Generalized Dumbbells]
+\label{thm:1516}
+None of the following five generalized dumbbells is thrackleable:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $\DB(6,12,-2) = \Theta(2,4,10)$ \textup{($n = 15, m = 16$)},
+  \item $\DB(8,8,0)$ \textup{(two $8$-cycles sharing one vertex; $n = 15, m = 16$)},
+  \item $\DB(8,10,-2) = \Theta(2,6,8)$ \textup{($n = 15, m = 16$)},
+  \item $\DB(8,8,1)$ \textup{(two disjoint $8$-cycles joined by a bridge; $n = 16, m = 17$)},
+  \item $\DB(8,10,-1) = \Theta(1,7,9)$ \textup{($n = 16, m = 17$)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp $5/4$ Global Upper Bound]
+\label{thm:bound}
+Every thrackleable graph $G$ on $n \ge 5$ vertices satisfies
+\[
+m \le \left\lfloor \frac{5(n - 1)}{4} \right\rfloor.
+\]
+Combining this with Theorem~\ref{thm:n14} ($t(n) \le n$ for $n \le 14$), we obtain $t(n) < \frac{5}{4}n$ for every $n \ge 1$, and therefore
+\[
+C_{78} \le \frac{5}{4} = 1.25.
+\]
+\end{theorem}
+
+\begin{remark}
+The threshold $n \ge 5$ in Theorem~\ref{thm:bound} is best possible for the $(n-1)$ form: a triangle $C_3$ with one pendant edge attached has $n = 4$ and $m = 4 > \frac{5}{4}(4 - 1) = 3.75$, and is a straight-line thrackle.
+\end{remark}
+
+\begin{proposition}[Sharpness Barrier for $\le 16$-Vertex Local Obstructions]
+\label{prop:cairo}
+There exists an infinite family of bipartite planar graphs of girth $10$---namely the once-subdivided $r \times r$ patches of the Cairo pentagonal tiling---in which every connected subgraph on at most $16$ vertices contains at most one cycle, and whose edge-to-vertex ratio $m/n$ tends to $\frac{5}{4}$ as $r \to \infty$.
+\end{proposition}
+
+Proposition~\ref{prop:cairo} is the exact $16$-vertex counterpart of Simon's Proposition~7~\cite{Simon2026}, which used the once-subdivided square grid (girth $8$, no $\le 12$-vertex bicycle, $m/n \to 4/3$) to show sharpness of $4/3$ for $\le 12$-vertex obstructions. It demonstrates that any improvement below $C_{78} \le 5/4$ must incorporate obstructions of order at least $17$ (such as $\DB(10,10,-2) = \Theta(2,8,8)$) together with discharging constraints beyond short faces.
+
+\subsection{Key Technical Contributions and Paper Organization}
+
+Four ingredients enable the leap from $4/3$ directly to the $5/4$ sharpness barrier:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item \textbf{Exact signed combinatorial-map SAT/CEGAR with exhaustive cube-splitting (Sections~\ref{sec:census}--\ref{sec:sat}).} Rather than encoding crossing orders via graph-planarity reductions or symmetry breaking, we encode the exact orientable combinatorial map of the planarization $G^\times$ with \emph{zero} reflection symmetry breaking (\texttt{break\_reflection = False}), strengthened by prime implicant cuts over all five $4$-edge linear forest families. For the $16$-vertex bottleneck graphs $\DB(8,8,1)$ and $\DB(8,10,-1)$, we partition the exact base CNF into $2^3 = 8$ mutually exclusive and exhaustive Boolean cubes on three fixed variables, making each cube tractable for CaDiCaL~1.9.5 and producing independent HOL4/CakeML \texttt{CakeLPR}-certified LRAT proofs.
+  \item \textbf{Minimum neutral-edge gaps on non-simple $\RP$ facial walks (Section~\ref{sec:walks}).} Previous discharging arguments tracked primarily vertex-disjointness of $6$-faces and $8$-faces. Using Theorems~\ref{thm:n14} and~\ref{thm:1516}, we establish exact minimum gaps of non-$6$, non-$8$ (``neutral'') edges between consecutive short-face runs along \emph{arbitrary} facial walks $W$ (including non-simple $\RP$ walks with repeated vertices and double-sided edges): $\mathrm{gap}(6,6) \ge 4$, $\mathrm{gap}(6,8) \ge 2$, and $\mathrm{gap}(8,8) \ge 2$.
+  \item \textbf{Discharging to $d^* = 10$ via Karp's maximum cycle-mean theorem (Section~\ref{sec:discharging}).} With transfer charges $a_6 = \frac{2}{3}$ and $a_8 = \frac{1}{4}$, faces of degree $6, 8, 10$ automatically reach charge $10$; degrees $12$ and $14$ are handled by exact extremal cyclic packings; and every face of degree $d \ge 16$ is bounded uniformly in closed form by modeling run-gap sequences as closed walks in a $2$-state automaton $\{6, 8\}$ whose maximum elementary cycle mean is $\frac{10}{27}$, yielding final charge $\ge \frac{17}{27}d \ge \frac{272}{27} > 10$.
+  \item \textbf{Direct block-cut reduction on the Conway-doubled bipartite graph $H$ (Section~\ref{sec:step3}).} For connected graphs $G$ containing a triangle $C_3$, Conway's doubling produces a simple, connected, bipartite thrackleable graph $H$ on $N = n+3$ vertices and $M = m+3$ edges (unconditionally $2$-colorable by the Jordan Curve Theorem, regardless of other odd cycles in $G$). Applying the block-cut decomposition \emph{directly to $H$} avoids the subtle pitfall where a non-bipartite block of $G$ sharing a cut-vertex with $C_3$ splits across the doubled vertices rather than embedding intact in $H$; every such split block is automatically absorbed into a $2$-connected non-cycle bipartite block of $H$.
+\end{enumerate}
+
+Section~\ref{sec:cairo} proves Proposition~\ref{prop:cairo}, Section~\ref{sec:repro} details reproducibility and our AI-assistance disclosure, and Appendix~\ref{app:census} records the complete $n = 13$ and $n = 14$ proof censuses.
+
+% =============================================================================
+\section{Minimal Bicyclic Obstructions and the \texorpdfstring{$n \le 14$}{n <= 14} Census}
+\label{sec:census}
+
+We first recall the elementary reduction from Theorem~\ref{thm:n14} to minimal bicycles.
+
+\begin{lemma}[Minimal Counterexample Reduction]
+\label{lem:min-bicycle}
+Fix an integer $N_0 \ge 4$. Suppose every connected graph $H$ on $n \le N_0$ vertices with $m = n + 1$ edges and minimum degree $\delta(H) \ge 2$ is non-thrackleable. Then every thrackleable graph $G$ on at most $N_0$ vertices satisfies $|E(G)| \le |V(G)|$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that there exists a thrackleable graph $G$ with $|V(G)| \le N_0$ and $|E(G)| > |V(G)|$, chosen to minimize $|V(G)| + |E(G)|$. Because every subgraph of a thrackleable graph is thrackleable:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item $G$ is connected: otherwise some connected component $G_i$ has $|E(G_i)| > |V(G_i)|$, contradicting minimality.
+  \item $|E(G)| = |V(G)| + 1$: otherwise deleting any edge leaves a graph with $|E| > |V|$.
+  \item $\delta(G) \ge 2$: deleting a vertex of degree $0$ decreases $|V|$ without changing $|E|$, and deleting a vertex of degree $1$ decreases both $|V|$ and $|E|$ by $1$, preserving $|E| > |V|$.
+\end{enumerate}
+Hence $G$ is a connected graph on $n \le N_0$ vertices with $m = n+1$ edges and $\delta(G) \ge 2$, contradicting the hypothesis.
+\end{proof}
+
+Notice that Lemma~\ref{lem:min-bicycle} does \emph{not} invoke Conway's doubling (which increases the vertex count by $3$ and would require testing larger bipartite graphs); it handles bipartite and non-bipartite graphs, cut-vertices, bridges, and leaves directly at their exact vertex count $n \le 14$.
+
+\begin{lemma}[Classification and Exact Counts of Minimal Bicycles]
+\label{lem:bicycle-class}
+Every connected simple graph $H$ on $n$ vertices with $m = n+1$ edges and $\delta(H) \ge 2$ is isomorphic either to a theta graph $\Theta(a,b,c)$ with integers $1 \le a \le b \le c$, $b \ge 2$, and $a + b + c - 1 = n$, or to a dumbbell $\DB(p,q,s)$ with integers $3 \le p \le q$, $s \ge 0$, and $p + q + s - 1 = n$. Moreover, distinct parameter triples in these ranges yield pairwise non-isomorphic graphs. In particular:
+\begin{itemize}[nosep]
+  \item For $n \le 12$, there are $126$ pairwise non-isomorphic minimal bicycles \textup{(Pammer~\cite{Pammer2014}, Simon~\cite{Simon2026})}.
+  \item For $n = 13$, there are exactly $40$ pairwise non-isomorphic minimal bicycles: $15$ theta graphs and $25$ dumbbells \textup{($10$ bipartite and $30$ non-bipartite)}.
+  \item For $n = 14$, there are exactly $48$ pairwise non-isomorphic minimal bicycles: $18$ theta graphs and $30$ dumbbells \textup{($12$ bipartite and $36$ non-bipartite)}.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Since $\sum_{v \in V(H)} (\deg(v) - 2) = 2m - 2n = 2$ and $\deg(v) \ge 2$ for all $v$, the degree sequence of $H$ has either one vertex of degree $4$ and $n-1$ vertices of degree $2$ (yielding a figure-eight graph $\DB(p,q,0)$ with $3 \le p \le q$ and $p+q-1 = n$), or two vertices $u, v$ of degree $3$ and $n-2$ vertices of degree $2$. In the latter case, suppressing degree-$2$ vertices gives a connected $3$-regular multigraph on $\{u,v\}$, which is either three parallel edges between $u$ and $v$ (subdivided into $\Theta(a,b,c)$ with $1 \le a \le b \le c$, $b \ge 2$ by simplicity, and $a+b+c-1 = n$) or a loop at $u$, a loop at $v$, and one edge between $u$ and $v$ (subdivided into $\DB(p,q,s)$ with $3 \le p \le q$, $s \ge 1$, and $p+q+s-1 = n$). Because the multiset of branch-to-branch path lengths (for $\Theta$) or cycle lengths and bridge length (for $\DB$) is a graph invariant, distinct parameter tuples give pairwise non-isomorphic graphs.
+
+Counting integer solutions directly:
+\begin{itemize}[nosep]
+  \item For $n = 13$: $\Theta(a,b,c)$ requires $a+b+c = 14$ with $1 \le a \le b \le c, b \ge 2$, giving $15$ triples (from $(1,2,11)$ to $(4,5,5)$); $\DB(p,q,s)$ requires $p+q+s = 14$ with $3 \le p \le q, s \ge 0$, giving $\sum_{s=0}^{8} \lfloor (14-s)/2 - 2 \rfloor = 25$ triples (from $(3,3,8)$ to $(7,7,0)$). Total: $40$.
+  \item For $n = 14$: $\Theta(a,b,c)$ requires $a+b+c = 15$ with $1 \le a \le b \le c, b \ge 2$, giving $18$ triples (from $(1,2,12)$ to $(5,5,5)$); $\DB(p,q,s)$ requires $p+q+s = 15$ with $3 \le p \le q, s \ge 0$, giving $\sum_{s=0}^{9} \lfloor (15-s)/2 - 2 \rfloor = 30$ triples (from $(3,3,9)$ to $(7,8,0)$). Total: $48$.
+\end{itemize}
+All $40$ graphs for $n=13$ and all $48$ graphs for $n=14$ were also independently checked for simplicity, connectivity, minimum degree, bipartiteness, and pairwise non-isomorphism by NetworkX isomorphism testing in our verification and audit suites.
+\end{proof}
+
+% =============================================================================
+\section{SAT/CEGAR Encoding, Cube-Splitting, and Formal \texorpdfstring{\texttt{CakeLPR}}{CakeLPR} Verification}
+\label{sec:sat}
+
+\subsection{Exact Orientable Combinatorial-Map Characterization}
+
+Let $G = (V, E)$ be a finite simple graph without isolated vertices, with $n = |V|$ and $m = |E|$. Orient each edge $e \in E$ arbitrarily as $(u_e, v_e)$, let $N(e) := \{f \in E : e \cap f = \emptyset\}$ be the set of edges non-adjacent to $e$, and let $\mathcal{P}(G) := \{\{e,f\} \subset E : e \cap f = \emptyset\}$ be the set of unordered non-adjacent edge pairs.
+
+\begin{proposition}[Combinatorial-Map Characterization of Plane Thrackles]
+\label{prop:comb-map}
+A finite simple graph $G = (V, E)$ with no isolated vertices admits a plane thrackle drawing in $S^2$ if and only if there exist:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item for each edge $e \in E$, a strict linear order $\pi_e$ on $N(e)$ (specifying the order of crossings along $e$ from $u_e$ to $v_e$);
+  \item for each unordered pair $\{e,f\} \in \mathcal{P}(G)$ with $e < f$, a crossing sign $s_{ef} \in \{0,1\}$ specifying whether the cyclic order of the four darts leaving the crossing vertex $X_{ef}$ is $(e^+, f^+, e^-, f^-)$ ($s_{ef} = 0$) or $(e^+, f^-, e^-, f^+)$ ($s_{ef} = 1$);
+  \item for each original vertex $v \in V$ of degree $\ge 3$, a cyclic order $\rho_v$ of the edges incident to $v$;
+\end{enumerate}
+such that the resulting orientable combinatorial map of the planarization $G^\times$---with vertex set $V^\times = V \cup \{X_{ef} : \{e,f\} \in \mathcal{P}(G)\}$, edge set $E^\times$ obtained by subdividing each $e \in E$ along $\pi_e$ into $|N(e)| + 1$ segments, and rotation system $\rho$ defined by $\rho_v$ at original vertices and by $s_{ef}$ at crossing vertices---is connected and has orientable genus $g(G^\times) = 0$, i.e., Euler characteristic $\chi(G^\times) = |V^\times| - |E^\times| + F = 2$.
+\end{proposition}
+
+\begin{remark}[Subgraph Connectedness and Necessary Local Conditions]
+\label{rem:sub-conn}
+Let $H \subseteq G$ be \emph{any} nonempty subgraph without isolated vertices (even if $H$ itself is disconnected, such as a four-edge matching $4K_2$). Any two edges in different connected components of $H$ are non-adjacent and therefore cross in $H^\times$. Consequently, $H^\times$ is always connected, and the restriction of any plane thrackle drawing of $G$ to $H$ induces an orientable combinatorial map of $H^\times$ with genus $g(H^\times) = 0$. Every clause added by our SAT/CEGAR pipeline encodes a $100\%$ necessary condition implied by Proposition~\ref{prop:comb-map} and this subgraph heredity property.
+\end{remark}
+
+\subsection{Base CNF Encoding (Zero Symmetry Breaking) and CEGAR Refinement}
+
+Given a target graph $G = (V, E)$, our solver (\texttt{scripts/thrackle\_sat\_v2.py}) constructs a propositional CNF formula $F(G)$ over three groups of primary variables:
+\begin{itemize}[nosep]
+  \item \textbf{Crossing-order variables} $\mathrm{before}(e,f,g)$ for each $e \in E$ and $f < g \in N(e)$, constrained by all $2 \binom{|N(e)|}{3}$ transitivity clauses $(\neg x \lor \neg y \lor z)$ and $(x \lor y \lor \neg z)$ for triples $f < g < h$ in $N(e)$.
+  \item \textbf{Crossing-sign variables} $s_{ef}$ for each $\{e,f\} \in \mathcal{P}(G)$ ($e < f$).
+  \item \textbf{Vertex-rotation selector variables} $z_1, \dots, z_R$, where $R = \prod_{v \in V} (\max(\deg(v)-1, 1))!$ enumerates \emph{all} global combinations of cyclic orders at vertices of degree $\ge 3$, enforced by exact one-hot clauses $(z_1 \lor \dots \lor z_R)$ and $(\neg z_i \lor \neg z_j)$ ($i < j$). Across every single archived proof unit ($110/110$), reflection symmetry breaking is disabled (\texttt{break\_reflection = False}), ensuring that both chiralities of every plane thrackle drawing are valid models.
+\end{itemize}
+
+To accelerate propagation without sacrificing soundness, $F(G)$ includes exact disjunctive templates over all fixed-label signed plane thrackle maps (both chiralities) for every simple $P_4$ path ($6$ signed maps, $3$ planar crossing-order systems $\Pi$), every simple $P_5$ path ($40$ signed maps, $19$ planar $\Pi$), and every simple $6$-cycle $C_6$ ($16$ signed maps, $8$ planar $\Pi$). All template catalogues are independently enumerated from scratch and cross-checked against Fulek--Pach's wheel-augmented graph planarity criterion~\cite{FP2011}.
+
+The solver then runs a Counterexample-Guided Abstraction Refinement (CEGAR) loop driven by CaDiCaL~1.9.5:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item Whenever CaDiCaL produces a candidate model, the exact orientable genus $g(G^\times)$ is computed. If $g(G^\times) = 0$, the solver terminates and returns a verified plane thrackle map (SAT).
+  \item Otherwise, the solver scans all $\binom{m}{4}$ four-edge subsets $S \subseteq E$. Whenever $S$ forms one of the five $4$-edge linear forest families---$4K_2$ ($16{,}128$ allowed signed codes), $P_2 + 2K_2$ ($928$), $P_3 + K_2$ ($80$), $2P_2$ ($52$), or $P_4$ ($6$)---and the model's bit-vector code for $S$ is not in the allowed set, the solver minimizes the forbidden code by exact bitmask intersection to a \emph{prime implicant} blocking clause (\texttt{prime4} cut), guaranteed to falsify zero allowed codes.
+  \item If all $4$-edge linear forests are locally planar, the solver checks remaining $4$-edge (and, if needed, $5$-edge) subsets $S$ for $g(S^\times) > 0$, adding a blocking clause (\texttt{full4}/\texttt{full5} cut) explicitly guarded by $\neg z_{\mathrm{active}}$ whenever $S$ contains a vertex of degree $\ge 3$.
+\end{enumerate}
+
+When the refined CNF $F'(G)$ becomes unsatisfiable, CaDiCaL replays $F'(G)$ with DRAT proof logging enabled, \texttt{drat-trim}~\cite{HHW2014} translates the DRAT trace into an LRAT certificate, and the final $(F'(G), \text{LRAT})$ pair is verified by three independent checkers: \texttt{strict\_rup\_check} (requiring pure RUP steps with zero RAT steps), upstream \texttt{lrat-check}, and the HOL4/CakeML formally verified proof checker \texttt{CakeLPR}~\cite{THM2023}.
+
+\subsection{Exhaustive \texorpdfstring{$2^3 = 8$}{8}-Cube Boolean Splitting for \texorpdfstring{$16$}{16}-Vertex Targets}
+
+The two $16$-vertex targets in Theorem~\ref{thm:1516}, $\DB(8,8,1)$ and $\DB(8,10,-1)$, each have $n = 16$, $m = 17$, $3{,}038$ base CNF variables, and $31{,}571$ base clauses. Solving them monolithically triggers heavy clause growth, so our cube-splitting driver (\texttt{scripts/cubed\_thrackle\_sat.py}) applies a mathematically lossless $2^3 = 8$ Boolean partition:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+  \item Construct the exact base CNF $F(G)$ with \texttt{break\_reflection = False}.
+  \item Select three primary variables $(v_0, v_1, v_2) = (1509, 368, 1103)$ from $F(G)$ (one crossing-sign variable and two crossing-order variables).
+  \item For each sign vector $\varepsilon = (\varepsilon_0, \varepsilon_1, \varepsilon_2) \in \{-1,+1\}^3$, initialize the formula $F_\varepsilon(G) := F(G) \cup \{(\varepsilon_0 v_0), (\varepsilon_1 v_1), (\varepsilon_2 v_2)\}$ and run independent CEGAR refinement (using only \texttt{prime4} cuts, with \texttt{full\_cuts} $= 0$ across all $16$ cubes) to obtain an UNSAT formula $F'_\varepsilon(G)$ and LRAT proof $\Pi_\varepsilon$.
+\end{enumerate}
+Since $\bigvee_{\varepsilon \in \{-1,+1\}^3} \big(\varepsilon_0 v_0 \land \varepsilon_1 v_1 \land \varepsilon_2 v_2\big)$ is a propositional tautology and every CEGAR clause added to $F_\varepsilon(G)$ is a necessary condition of plane thrackleability of $G$, UNSAT across all $8$ cubes implies that $G$ is not thrackleable.
+
+\subsection{Exact Proof Accounting and Independent Zero-Shared-Code Audit}
+
+Our proof archive spans two releases preserved together in the companion proof dataset: the v1 archive (\texttt{proofs\_44.tar.xz}, containing the $40$ $n=13$ graphs, three $14$-vertex dumbbells, and $\DB(6,12,-2)$) and the four v2 archives (containing all $48$ $n=14$ graphs, the two v2 $15$-vertex dumbbells, and the $16$ cubes for $\DB(8,8,1)$ and $\DB(8,10,-1)$). To avoid any double counting, note that the three $14$-vertex dumbbells in v1---$\DB(6,10,-1)=\Theta(1,5,9)$, $\DB(8,8,-1)=\Theta(1,7,7)$, and $\DB(6,12,-3)=\Theta(3,3,9)$---appear byte-identically inside the v2 $n=14$ archive. Hence the $44 + 66 = 110$ archived proof units represent exactly \textbf{$107$ distinct proof units} across \textbf{$93$ distinct graphs}. Tables~\ref{tab:accounting} and~\ref{tab:thm2-details} report the exact deduplicated totals and per-target Theorem~\ref{thm:1516} statistics directly from the verification manifests.
+
+\begin{table}[htbp]
+\centering
+\caption{Deduplicated accounting of all $107$ distinct HOL4/CakeML \texttt{CakeLPR}-verified proof units ($93$ distinct graphs; $110$ archived units across $5$ compressed archives including the $3$ overlapping $14$-vertex proofs). All units have \texttt{break\_reflection = False}.}
+\label{tab:accounting}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Proof group & Graphs & Units & Final clauses & \texttt{prime4} cuts & \texttt{full} & DRAT steps \\
+\midrule
+$n = 13$ census (v1) & 40 & 40 & 2,676,047 & 1,935,270 & 300 & 9,105,354 \\
+$\DB(6,12,-2)$ ($15$v, v1) & 1 & 1 & 179,053 & 151,417 & 0 & 1,834,867 \\
+$n = 14$ census (v2) & 48 & 48 & 4,892,029 & 3,874,090 & 272 & 31,134,612 \\
+$15$v dumbbells (v2) & 2 & 2 & 399,371 & 343,868 & 0 & 3,638,103 \\
+$\DB(8,8,1)$ cubes ($16$v, v2) & 1 & 8 & 2,231,847 & 1,979,255 & 0 & 16,561,619 \\
+$\DB(8,10,-1)$ cubes ($16$v, v2) & 1 & 8 & 1,959,304 & 1,706,712 & 0 & 24,215,264 \\
+\midrule
+\textbf{Distinct total} & \textbf{93} & \textbf{107} & \textbf{12,337,651} & \textbf{9,990,612} & \textbf{572} & \textbf{86,489,819} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Detailed verification summary for the five excluded $15$- and $16$-vertex generalized dumbbells in Theorem~\ref{thm:1516}. All five satisfy \texttt{break\_reflection = False} and \texttt{full\_cuts = 0}.}
+\label{tab:thm2-details}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llclrrl@{}}
+\toprule
+Target & Structure & $(n,m)$ & Form & Clauses & DRAT steps & \texttt{lrat-check} / \texttt{CakeLPR} \\
+\midrule
+$\DB(6,12,-2)$ & $\Theta(2,4,10)$ & $(15,16)$ & Single (v1) & 179,053 & 1,834,867 & VERIFIED / UNSAT \\
+$\DB(8,8,0)$ & Fig.-$8$ ($C_8, C_8$) & $(15,16)$ & Single (v2) & 191,730 & 1,722,509 & VERIFIED / UNSAT \\
+$\DB(8,10,-2)$ & $\Theta(2,6,8)$ & $(15,16)$ & Single (v2) & 207,641 & 1,915,594 & VERIFIED / UNSAT \\
+$\DB(8,8,1)$ & Bridge ($C_8,C_8$) & $(16,17)$ & $8/8$ cubes & 2,231,847 & 16,561,619 & $8/8$ VERIFIED / UNSAT \\
+$\DB(8,10,-1)$ & $\Theta(1,7,9)$ & $(16,17)$ & $8/8$ cubes & 1,959,304 & 24,215,264 & $8/8$ VERIFIED / UNSAT \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Independent zero-shared-code adversarial audit.}
+To eliminate the possibility of encoding bugs or silent proof-pipeline errors, an independent audit suite (\texttt{independent\_audit/}) written without sharing enumeration, genus-checking, or clause-generation code with the solver verified all components from first principles:
+\begin{itemize}[nosep]
+  \item \textbf{Catalogue cross-verification:} An independent zero-pruning C program (\path{indep_enum.c}) enumerated all signed plane maps for $P_4$ ($32$ states $\to 6$ maps), $P_5$ ($18{,}432 \to 40$), $C_6$ ($23{,}887{,}872 \to 16$), and all five $4$-edge linear forests ($4K_2$: $82{,}944 \to 16{,}128$; $P_2+2K_2$: $4{,}608 \to 928$; $P_3+K_2$: $384 \to 80$; $2P_2$: $256 \to 52$; $P_4$: $32 \to 6$), matching the solver's catalogues bit-for-bit and agreeing completely with Fulek--Pach's wheel-augmented planarity test.
+  \item \textbf{Clause-by-clause audit:} Every clause across all $44$ v1 CNFs ($3{,}217{,}788$ clauses) and all $66$ v2 CNFs ($9{,}482{,}551$ clauses) was audited from first principles: every base CNF matches its exact target graph with \texttt{break\_reflection = False}; every \texttt{prime4} cut falsifies zero allowed codes in the independent C forest catalogue; and every \texttt{full} cut blocks an assignment of orientable genus $g > 0$ under an independent half-edge genus checker.
+  \item \textbf{Cube-splitting byte audit:} All $8$ cube CNFs of $\DB(8,8,1)$ share a byte-identical $31{,}571$-clause base CNF (SHA-256 prefix \texttt{9931b2a06d4dd9ff}); all $8$ cube CNFs of $\DB(8,10,-1)$ share a distinct byte-identical $31{,}571$-clause base CNF (SHA-256 prefix \texttt{1af72d788d697547}); and both append exact unit clauses at indices $31572..31574$ exhausting $\{-1,+1\}^3$ over $[1509, 368, 1103]$.
+  \item \textbf{Randomized valid plane thrackle stress testing:} $120$ (v1) plus $100$ (v2) randomly generated, randomly relabeled, and randomly edge-reoriented valid plane thrackles (spanning straight-line odd cycles with pendants, trees, stars, disconnected forests, and $C_6/C_8$ maps with iterated combinatorial pendants) satisfied $100\%$ of encoded clauses, triggered zero false cuts, and solved SAT.
+  \item \textbf{Independent formal verification:} Reassembling all archives and compiling upstream \texttt{lrat-check} (\texttt{marijnheule/drat-trim} commit \texttt{2e3b2dc0}) and HOL4/CakeML \texttt{cake\_lpr} (\texttt{tanyongkiam/cake\_lpr} commit \texttt{033aad53}, upstream \texttt{cake\_lpr.sha256} verified) yielded $110/110$ \texttt{c VERIFIED} and $110/110$ \texttt{s VERIFIED UNSAT}.
+\end{itemize}
+
+\begin{proof}[Proof of Theorems~\ref{thm:n14} and~\ref{thm:1516}]
+For Theorem~\ref{thm:n14}, Pammer~\cite{Pammer2014} and Simon~\cite{Simon2026} verified that no minimal bicycle on $n \le 12$ vertices is thrackleable. By Lemma~\ref{lem:bicycle-class} and the $40$ ($n=13$) and $48$ ($n=14$) formally \texttt{CakeLPR}-verified UNSAT proofs summarized in Table~\ref{tab:accounting} and Appendix~\ref{app:census}, no minimal bicycle on $n \in \{13, 14\}$ vertices is thrackleable either. Applying Lemma~\ref{lem:min-bicycle} with $N_0 = 14$ establishes Theorem~\ref{thm:n14}. Theorem~\ref{thm:1516} follows directly from Proposition~\ref{prop:comb-map}, the completeness of the $8$-cube Boolean partitions for $\DB(8,8,1)$ and $\DB(8,10,-1)$, and the \texttt{CakeLPR}-verified UNSAT certificates in Table~\ref{tab:thm2-details}.
+\end{proof}
+
+% =============================================================================
+\section{Non-Simple \texorpdfstring{$\RP$}{RP2} Facial Walks and Local Constraints}
+\label{sec:walks}
+
+Throughout Sections~\ref{sec:walks} and~\ref{sec:discharging}, let $G = (V, E)$ be a $2$-connected thrackleable graph that is \emph{not} a cycle. By Lov\'asz--Pach--Szegedy~\cite{LPS1997} and Cairns--Nikolayevsky~\cite{CN2009} (see also Simon~\cite[Theorem~2]{Simon2026}):
+\begin{itemize}[nosep]
+  \item If $G$ is bipartite, then $G$ admits a cellular embedding in the sphere $S^2$ ($\chi = 2$).
+  \item If $G$ is non-bipartite, then $G$ admits a cellular parity embedding in the real projective plane $\RP$ ($\chi = 1$), in which even cycles are two-sided and odd cycles are one-sided (since the complement of a one-sided cycle in $\RP$ is an open disk, every embedding of a connected non-bipartite graph as a parity drawing is automatically cellular).
+\end{itemize}
+In either surface, every face $F$ is homeomorphic to an open disk; its boundary walk $W(F)$ is a null-homotopic closed walk of even length $d(F)$ (the \emph{degree} of $F$). Because $\delta(G) \ge 2$, no facial walk immediately backtracks along an edge ($u \to v \to u$). Note that in $\RP$, a face of large degree may have a \emph{non-simple} facial walk with repeated vertices or edges traversed once in each direction (two sides of the same edge incident to the same face). Every lemma below explicitly accounts for such non-simple walks.
+
+\begin{lemma}[Simple Short Faces up to Degree $14$]
+\label{lem:simple-14}
+Every face $F$ of $G$ has even degree $d(F) \ge 6$. Moreover, every face $F$ of degree $d(F) \le 14$ has a simple cycle boundary $C_{d(F)}$. Consequently, distinct $6$-faces have distinct $6$-cycle boundaries and distinct $8$-faces have distinct $8$-cycle boundaries.
+\end{lemma}
+
+\begin{proof}
+This is the direct extension of Simon~\cite[Lemma~5]{Simon2026} from $n \le 12$ to $n \le 14$ using Theorem~\ref{thm:n14}. Let $F$ be a face with $d(F) \le 14$, and let $H \subseteq G$ be the underlying simple subgraph of its facial walk $W(F)$. Since $W(F)$ is a closed non-backtracking walk of length $d(F) \le 14$, $H$ is connected, has $\delta(H) \ge 2$, and satisfies $|V(H)| \le d(F) \le 14$. By Theorem~\ref{thm:n14}, $|E(H)| \le |V(H)|$, which together with $\delta(H) \ge 2$ forces $|E(H)| = |V(H)|$, so $H$ is a single simple cycle $C_k$. Because $W(F)$ never backtracks, $W(F)$ traverses $C_k$ either once ($d(F) = k$) or twice ($d(F) = 2k$, with $k$ odd in $\RP$). If $W(F)$ traversed $C_k$ twice, both sides of every edge of $C_k$ would belong to $F$, forcing $G = C_k$ by connectivity, contradicting that $G$ is not a cycle. Hence $W(F)$ is a simple cycle $C_{d(F)}$. Since $d(F)$ is even and $G$ contains no $C_4$, $d(F) \ge 6$. Finally, two distinct $6$-faces (or $8$-faces) cannot share the exact same cycle boundary, as again both sides of every edge would be occupied and $G$ would equal that cycle.
+\end{proof}
+
+Call an edge $e \in E(G)$ a \emph{$6$-edge} (resp.\ \emph{$8$-edge}) if one of the two sides of $e$ belongs to a $6$-face (resp.\ an $8$-face), and call $e$ a \emph{neutral edge} if neither side belongs to a $6$-face or an $8$-face. On any facial walk $W$ of a face $F$ with $d(F) \ge 12$, a \emph{$6$-run} (resp.\ \emph{$8$-run}) is a maximal cyclic contiguous block of $6$-edges (resp.\ $8$-edges) along $W$. Note that if an edge $e$ appears on both sides of the same face $F$ ($d(F) \ge 12$), then $e$ is automatically neutral.
+
+\begin{lemma}[Neighbors of $6$-Faces and $8$-Faces]
+\label{lem:adj-faces}
+Every face sharing an edge with a $6$-face or an $8$-face has degree at least $12$. In particular, no $6$-edge is also an $8$-edge, and no $10$-face is incident to any $6$-edge or $8$-edge.
+\end{lemma}
+
+\begin{proof}
+Suppose a $6$-face $F_1$ and a face $F_2$ of degree $d_2 \in \{6, 8, 10\}$ share an edge $e$. By Lemma~\ref{lem:simple-14}, their boundaries are distinct simple cycles $C_6$ and $C_{d_2}$ sharing at least the two endpoints of $e$. Hence $H = C_6 \cup C_{d_2}$ is a connected subgraph with $\delta(H) \ge 2$, $|E(H)| > |V(H)|$, and $|V(H)| \le 6 + d_2 - 2 \le 14$, contradicting Theorem~\ref{thm:n14}.
+
+Similarly, if two distinct $8$-faces share an edge, their union has at most $8 + 8 - 2 = 14$ vertices and is bicyclic, contradicting Theorem~\ref{thm:n14}. Finally, suppose an $8$-face $F_1$ and a $10$-face $F_2$ share an edge $e$. Their boundaries are simple cycles $C_8$ and $C_{10}$ sharing $e$, so $|V(C_8 \cup C_{10})| \le 16$. If $|V(C_8 \cup C_{10})| \le 14$, then $C_8 \cup C_{10}$ violates Theorem~\ref{thm:n14}. If $|V(C_8 \cup C_{10})| = 15$, then $C_8$ and $C_{10}$ intersect in $3$ vertices: either these $3$ vertices are consecutive on both cycles (giving $\DB(8,10,-2)$), or $C_{10}$ meets $C_8$ in $e$ plus an isolated vertex $w$, splitting $C_{10} \setminus e$ into two internally disjoint paths of lengths summing to $9$, the shorter of which has length $\le 4$ and joins two vertices of $C_8$ to form a bicyclic subgraph on at most $8 + 3 = 11 \le 14$ vertices (Theorem~\ref{thm:n14}). If $|V(C_8 \cup C_{10})| = 16$, then $C_8 \cap C_{10} = e$, so $C_8 \cup C_{10} \cong \DB(8,10,-1)$. Both $\DB(8,10,-2)$ and $\DB(8,10,-1)$ are excluded by Theorem~\ref{thm:1516}. (Independently, exhaustive DFS in \texttt{verify\_bound\_5\_4.py} and \texttt{audit\_v2\_math.py} enumerates all $93{,}289$ labeled edge-sharing unions $C_8 \cup C_{10}$: $93{,}286$ are excluded by Theorem~\ref{thm:n14}, $2$ by $\DB(8,10,-2)$, and $1$ by $\DB(8,10,-1)$.)
+\end{proof}
+
+\begin{lemma}[Neutral-Edge Gaps on Arbitrary Facial Walks]
+\label{lem:gaps}
+Let $W$ be the facial walk of any face $F$ of degree $d(F) \ge 12$ (possibly non-simple in $\RP$). Along $W$:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item Every two consecutive $6$-runs along $W$ are separated by at least $4$ neutral edges \textup{($\mathrm{gap}(6,6) \ge 4$)}.
+  \item Every $6$-run and adjacent $8$-run along $W$ are separated by at least $2$ neutral edges \textup{($\mathrm{gap}(6,8) \ge 2$)}.
+  \item Every two consecutive $8$-runs along $W$ are separated by at least $2$ neutral edges \textup{($\mathrm{gap}(8,8) \ge 2$)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Consider a minimal contiguous subwalk $Q$ of $W$ of length $g \ge 0$ connecting the end vertex $u$ of a short-face run belonging to a cycle $C_a$ ($a \in \{6,8\}$) to the start vertex $v$ of the next short-face run belonging to a cycle $C_b$ ($b \in \{6,8\}$). Because $Q$ lies between two distinct maximal runs, if $g = 0$ then $u = v$ and necessarily $C_a \neq C_b$ (if $C_a = C_b$ and $u = v$, either the run did not end, or $W$ backtracked, or $C_a$ had two edges incident to $u$ both on $W$ while $u$ had degree $2$ in $C_a$, forcing the same two edges of $C_a$ to meet consecutively at $u$, contradicting maximality of the run). If $g \ge 1$, the first edge of $Q$ is not in $E(C_a)$ and the last edge of $Q$ is not in $E(C_b)$, and $Q$ is non-backtracking.
+
+\emph{Case (i): $a = b = 6$, aiming to rule out $g \le 3$.}
+If $C_a \neq C_b$, then $H := C_a \cup Q \cup C_b$ is connected, has $\delta(H) \ge 2$ after pruning leaves (none exist since $Q$ joins $C_a$ to $C_b$), has at least two distinct cycles (hence $|E(H)| > |V(H)|$), and has at most
+\[
+|V(H)| \le 6 + 6 + \max(g - 1, -1) \le 6 + 6 + 2 = 14
+\]
+vertices, contradicting Theorem~\ref{thm:n14}. If $C_a = C_b = C_6$, then $g \in \{1, 2, 3\}$. Because $Q$ is non-backtracking and its first and last edges lie outside $E(C_6)$, $Q$ cannot repeat an edge in $1, 2,$ or $3$ steps (repeating an edge in $\le 3$ non-backtracking steps requires a $2$-cycle or backtracking, impossible in a simple graph). Hence $Q$ contains at least one edge outside $E(C_6)$ forming a path or cycle attached to $C_6$, so $C_6 \cup Q$ has $\delta \ge 2$, $|E| > |V|$, and at most $6 + (g - 1) \le 8 \le 14$ vertices, again contradicting Theorem~\ref{thm:n14}. Thus $g \ge 4$.
+
+\emph{Case (ii): $\{a, b\} = \{6, 8\}$, aiming to rule out $g \le 1$.}
+Here $C_a \neq C_b$. If $g = 0$, $C_6$ and $C_8$ share a vertex, giving a bicyclic subgraph on at most $6 + 8 - 1 = 13 \le 14$ vertices. If $g = 1$, the single edge $e_Q = uv$ joins $C_6$ to $C_8$, so $C_6 \cup \{e_Q\} \cup C_8$ is a connected bicyclic subgraph on at most $6 + 8 = 14$ vertices. Both violate Theorem~\ref{thm:n14}. Thus $g \ge 2$.
+
+\emph{Case (iii): $a = b = 8$, aiming to rule out $g \le 1$.}
+If $C_a = C_b = C_8$, then $g = 1$ gives a single edge $e_Q \notin E(C_8)$ with both endpoints in $V(C_8)$, i.e., a chord of $C_8$ on $8 \le 14$ vertices, violating Theorem~\ref{thm:n14}. Now assume $C_a \neq C_b$.
+\begin{itemize}[nosep]
+  \item If $g = 0$, then $C_a$ and $C_b$ share at least one vertex, so $|V(C_a \cup C_b)| \le 15$. If $|V(C_a \cup C_b)| \le 14$, Theorem~\ref{thm:n14} gives a contradiction. If $|V(C_a \cup C_b)| = 15$, then $C_a$ and $C_b$ share exactly one vertex, so $C_a \cup C_b \cong \DB(8,8,0)$, contradicting Theorem~\ref{thm:1516}.
+  \item If $g = 1$, then $H := C_a \cup \{e_Q\} \cup C_b$ has at most $16$ vertices. If $V(C_a) \cap V(C_b) \neq \emptyset$, then $C_a \cup C_b$ alone is already excluded by the $g = 0$ case above. If $V(C_a) \cap V(C_b) = \emptyset$, then $H \cong \DB(8,8,1)$, contradicting Theorem~\ref{thm:1516}.
+\end{itemize}
+(Independently, exhaustive DFS in \texttt{audit\_v2\_math.py} verifies all $130{,}920$ vertex-sharing configurations $C_8 \cup C'_8$ and all $787{,}119$ bridge-joined configurations $C_8 \cup \{e\} \cup C'_8$.) Thus $g \ge 2$.
+\end{proof}
+
+\begin{lemma}[Maximal Run-Length Caps]
+\label{lem:run-caps}
+Let $F$ be a face of degree $d \ge 12$, and let $r_6(d)$ (resp.\ $r_8(d)$) denote the maximum possible length of a $6$-run (resp.\ $8$-run) along the facial walk $W(F)$. Then:
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $r_6(12) \le 1$, \quad $r_6(14) \le 3$, \quad and \quad $r_8(12) \le 4$;
+  \item for every $d \ge 16$, $r_6(d) \le 5$ and $r_8(d) \le 7$ (and $r_8(14) \le 7$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+First, observe that for \emph{any} face $F$ of degree $d \ge 12$, no $6$-run can contain all $6$ edges of a $6$-face $C_6$ (and no $8$-run can contain all $8$ edges of an $8$-face $C_8$): indeed, by Lemma~\ref{lem:gaps}, all edges within a single $6$-run belong to the \emph{same} $6$-face $C_6$ (as switching to a distinct $6$-face requires $\mathrm{gap}(6,6) \ge 4 > 0$), and similarly all edges within a single $8$-run belong to the same $8$-face $C_8$. If a $6$-run had length $6$, then the five interior vertices of that $6$-edge subwalk along $W(F)$ would each have only their two $C_6$-edges incident to them (since $F$ and $C_6$ meet along both edges at each interior vertex), forcing those five vertices to have degree $2$ in $G$. Then the shared start/end vertex of the $6$-run would be a cut-vertex separating those five vertices from $G \setminus C_6$ (nonempty since $G \neq C_6$), contradicting the $2$-connectivity of $G$. The identical argument rules out an $8$-run of length $8$, proving~(ii).
+
+For~(i), recall from Lemma~\ref{lem:simple-14} that for $d \in \{12, 14\}$, $W(F)$ is a simple cycle $C_d$.
+\begin{itemize}[nosep]
+  \item \textbf{$r_6(12) \le 1$:} Suppose $C_{12}$ contains a $6$-run of length $s \in \{2, 3, 4, 5\}$ belonging to a $6$-face $C_6$. The complementary path $P = C_{12} \setminus E(\text{run})$ has length $12 - s \le 10$ and joins the endpoints of the run. Decompose $P$ at its hits on $V(C_6)$ into $t \ge 1$ external ears (paths whose internal vertices lie outside $V(C_6)$) plus $k \ge 0$ edges of $E(C_6)$. Since $s \ge 2$ and $P$ is simple, the total length of all external ears is $12 - s - k \le 10$. If $t \ge 2$, the shortest external ear has length at most $\lfloor (12-s-k)/2 \rfloor \le 5$, forming with $C_6$ a bicyclic subgraph on at most $6 + 4 = 10 \le 14$ vertices (Theorem~\ref{thm:n14}). If $t = 1$, then $|V(C_6 \cup P)| = 6 + (12 - s - k - 1) = 17 - s - k$. If $s + k \ge 3$, then $|V(C_6 \cup P)| \le 14$, violating Theorem~\ref{thm:n14}. The only remaining case is $s = 2, k = 0$, where $C_6 \cup C_{12} \cong \DB(6,12,-2)$, excluded by Theorem~\ref{thm:1516}.
+  \item \textbf{$r_6(14) \le 3$:} Suppose $C_{14}$ contains a $6$-run of length $s \in \{4, 5\}$ belonging to $C_6$. The complementary path $P$ has length $14 - s \in \{9, 10\}$. Again decompose $P$ into $t \ge 1$ external ears plus $k \ge 0$ edges of $C_6$. If $t \ge 2$, the shortest ear has length at most $\lfloor 10/2 \rfloor = 5$, giving a bicyclic subgraph on at most $10 \le 14$ vertices (Theorem~\ref{thm:n14}). If $t = 1$, then $|V(C_6 \cup P)| = 6 + (14 - s - k - 1) = 19 - s - k$. For $s = 5$ or $k \ge 1$, $|V(C_6 \cup P)| \le 14$ (Theorem~\ref{thm:n14}); for $s = 4, k = 0$, $P$ is an internally disjoint path of length $10$ joining two vertices at distance $2$ along $C_6$, so $C_6 \cup P \cong \Theta(2,4,10) = \DB(6,12,-2)$, excluded by Theorem~\ref{thm:1516}.
+  \item \textbf{$r_8(12) \le 4$:} Suppose $C_{12}$ contains an $8$-run of length $s \in \{5, 6, 7\}$ belonging to an $8$-face $C_8$. Then $|V(C_8 \cup C_{12})| \le 8 + 12 - (s + 1) \le 14$, so $C_8 \cup C_{12}$ is a bicyclic subgraph on at most $14$ vertices, contradicting Theorem~\ref{thm:n14}.
+\end{itemize}
+All three bounds are also independently verified by exhaustive DFS (even allowing non-simple closed facial walks) in \texttt{verify\_bound\_5\_4.py} and \texttt{audit\_v2\_math.py}.
+\end{proof}
+
+% =============================================================================
+\section{Discharging to \texorpdfstring{$d^* = 10$}{d* = 10} and Proof of Theorem~\ref{thm:bound}}
+\label{sec:discharging}
+
+We now prove Theorem~\ref{thm:bound} in two parts: first for $2$-connected non-cycle graphs (Section~\ref{sec:2conn}), and then for all thrackleable graphs on $n \ge 5$ vertices via the $H$-block-cut global reduction (Section~\ref{sec:step3}).
+
+\subsection{Discharging on \texorpdfstring{$S^2$}{S2} and \texorpdfstring{$\RP$}{RP2} to Target Charge \texorpdfstring{$d^* = 10$}{d* = 10}}
+\label{sec:2conn}
+
+\begin{proposition}[$2$-Connected Non-Cycle Bound]
+\label{prop:2conn}
+Let $G$ be a $2$-connected thrackleable graph that is not a cycle, embedded cellularly in $S^2$ ($\chi = 2$) if $G$ is bipartite and parity-embedded cellularly in $\RP$ ($\chi = 1$) otherwise. Then
+\[
+m \le \frac{5}{4}(n - \chi).
+\]
+\end{proposition}
+
+\begin{proof}
+Assign every face $F$ initial charge $w_0(F) := d(F)$, so $\sum_F w_0(F) = 2m$. Apply two discharging rules across edges of the embedding:
+\begin{itemize}[nosep]
+  \item \textbf{Rule 1 ($6$-faces):} Across every $6$-edge, transfer $a_6 := \frac{2}{3}$ from the incident face of degree $\ge 12$ to the incident $6$-face.
+  \item \textbf{Rule 2 ($8$-faces):} Across every $8$-edge, transfer $a_8 := \frac{1}{4}$ from the incident face of degree $\ge 12$ to the incident $8$-face.
+\end{itemize}
+By Lemma~\ref{lem:adj-faces}, Rule~1 and Rule~2 are well-defined and disjoint: every edge of a $6$-face or $8$-face is incident on its other side to a face of degree at least $12$, and no edge sends charge twice. Let $w(F)$ denote the final charge of face $F$. We claim that $w(F) \ge 10$ for every face $F$.
+
+\paragraph{Degrees $d \in \{6, 8, 10\}$.}
+\begin{itemize}[nosep]
+  \item If $d(F) = 6$, then $F$ receives $a_6$ across each of its $6$ edges and sends nothing, so $w(F) = 6 + 6 \cdot \frac{2}{3} = 10$.
+  \item If $d(F) = 8$, then $F$ receives $a_8$ across each of its $8$ edges and sends nothing, so $w(F) = 8 + 8 \cdot \frac{1}{4} = 10$.
+  \item If $d(F) = 10$, then by Lemma~\ref{lem:adj-faces} $F$ has zero $6$-edges and zero $8$-edges, so $w(F) = 10$.
+\end{itemize}
+
+\paragraph{Degree $d = 12$.}
+By Lemma~\ref{lem:run-caps}, $r_6(12) \le 1$ and $r_8(12) \le 4$; by Lemma~\ref{lem:gaps}, the gaps are $\mathrm{gap}(6,6) \ge 4$ and $\mathrm{gap}(6,8), \mathrm{gap}(8,8) \ge 2$. Let $k_6$ and $k_8$ be the numbers of $6$-runs and $8$-runs on $W(F)$, respectively.
+\begin{itemize}[nosep]
+  \item If $k_6 = 0$ and $k_8 = 0$, outflow is $0$.
+  \item If $k_6 = 0$ and $k_8 \ge 1$: each $8$-run has length $\le 4$ and is followed by a gap $\ge 2$, so the total number of $8$-edges is at most $12 - 2k_8$ and also at most $4k_8$. Checking $k_8 = 1$ ($\le 4$), $k_8 = 2$ ($\le 8$), $k_8 = 3$ ($\le 6$), $k_8 \ge 4$ ($\le 4$) gives at most $8$ eight-edges, hence outflow $\le 8 \cdot \frac{1}{4} = 2$ (attained by two $8$-runs of length $4$ separated by two gaps of length $2$).
+  \item If $k_6 = 1$: the single $6$-run has length $1$ and requires at least $2$ neutral edges on each side before any $8$-run, leaving at most $12 - 1 - 4 = 7$ edges for $8$-runs. With $k_8 = 1$ we get at most $4$ eight-edges (outflow $\frac{2}{3} + 1 = \frac{5}{3} < 2$); with $k_8 \ge 2$ we need an extra gap of $\ge 2$ between $8$-runs, leaving at most $5$ eight-edges (outflow $\le \frac{2}{3} + \frac{5}{4} = \frac{23}{12} < 2$).
+  \item If $k_6 = 2$: the two $6$-runs have total length $2$, and each of the two gaps separating them contains at least $4$ neutral edges (whether or not an $8$-run lies inside the gap, since $\mathrm{gap}(6,6) \ge 4$ and $\mathrm{gap}(6,8) + \mathrm{gap}(8,6) \ge 2 + 2 = 4$). Hence at least $8$ edges of $W(F)$ are neutral, leaving at most $12 - 2 - 8 = 2$ edges for $8$-runs, so the outflow is at most $2 \cdot \frac{2}{3} + 2 \cdot \frac{1}{4} = \frac{11}{6} < 2$.
+  \item $k_6 \ge 3$ requires at least $3(1 + 4) = 15 > 12$ edges, impossible.
+\end{itemize}
+Hence every $12$-face sends at most $2$, so $w(F) \ge 12 - 2 = 10$.
+
+\paragraph{Degree $d = 14$.}
+Here $r_6(14) \le 3$ and $r_8(14) \le 7$. Let $s_6$ (resp.\ $s_8$) denote the total number of $6$-edges (resp.\ $8$-edges) on $W(F)$, with $k_6$ six-runs and $k_8$ eight-runs.
+\begin{itemize}[nosep]
+  \item If $k_6 = 0$: if $k_8 = 1$, $s_8 \le 7$ (outflow $\le \frac{7}{4} < 4$); if $k_8 \ge 2$, $s_8 \le 14 - 2k_8 \le 10$ (outflow $\le \frac{10}{4} = \frac{5}{2} < 4$).
+  \item If $k_6 = 1$: $s_6 \le 3$. Any $8$-runs must lie outside the $6$-run and its two flanking gaps of length $\ge 2$, so $s_8 \le 14 - s_6 - 4 - 2(k_8 - 1) \le 10 - s_6$ (for $k_8 \ge 1$), and if $k_8 = 1$ also $s_8 \le 7$. Thus outflow $\le \frac{2}{3}s_6 + \frac{1}{4}(10 - s_6) = \frac{5}{2} + \frac{5}{12}s_6 \le \frac{5}{2} + \frac{5}{4} = \frac{15}{4} < 4$.
+  \item If $k_6 = 2$: $s_6 \le 6$. Each of the two gaps between the two $6$-runs contains at least $4$ neutral edges (whether or not it contains any $8$-runs, since $\mathrm{gap}(6,6) \ge 4$ and $\mathrm{gap}(6,8) + \mathrm{gap}(8,6) \ge 2 + 2 = 4$). Hence at least $8$ edges of $W(F)$ are neutral, giving $s_6 + s_8 \le 14 - 8 = 6$. Since $a_8 = \frac{1}{4} < \frac{2}{3} = a_6$, the outflow is bounded by
+  \[
+  \frac{2}{3}s_6 + \frac{1}{4}s_8 \le \frac{2}{3}(s_6 + s_8) \le \frac{2}{3} \cdot 6 = 4,
+  \]
+  with equality attained by two $6$-runs of length $3$ separated by two gaps of length $4$.
+  \item $k_6 \ge 3$ requires at least $3(1 + 4) = 15 > 14$ edges, impossible.
+\end{itemize}
+Thus every $14$-face sends at most $4$, so $w(F) \ge 14 - 4 = 10$.
+
+\paragraph{All degrees $d \ge 16$ via Karp's maximum cycle-mean theorem.}
+For $d \ge 16$, Lemma~\ref{lem:run-caps} gives $r_6(d) \le 5$ and $r_8(d) \le 7$. If $W(F)$ contains no short-face runs, its outflow is $0$ and $w(F) = d \ge 16 > 10$. Otherwise, partition the cyclic walk $W(F)$ into its sequence of maximal runs followed by their succeeding neutral-edge gaps:
+\[
+\big(t_1, L_1, g_1\big),\; \big(t_2, L_2, g_2\big),\; \dots,\; \big(t_q, L_q, g_q\big),
+\]
+where $t_i \in \{6, 8\}$, $1 \le L_i \le r_{t_i}$ ($r_6 = 5, r_8 = 7$), and $g_i \ge \mathrm{gap}(t_i, t_{i+1})$ (indices mod $q$), with $\sum_{i=1}^q (L_i + g_i) = d$. This sequence corresponds to a closed directed walk in the weighted $2$-state multidigraph $\mathcal{A}$ on vertex set $\{6, 8\}$ (Figure~\ref{fig:automaton}), where each arc $e$ from state $t$ to state $t'$ labeled by $(L, g)$ ($1 \le L \le r_t$, $g \ge \mathrm{gap}(t, t')$) has cost $c(e) = a_t L$ and length $\ell(e) = L + g$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  state/.style={circle, draw, thick, minimum size=1.05cm, font=\bfseries},
+  >=Stealth
+]
+  \node[state] (s6) at (0,0) {$6$};
+  \node[state] (s8) at (5.4,0) {$8$};
+  \draw[->, thick] (s6) edge[loop left, looseness=9, min distance=1.6cm]
+    node[left, align=right, font=\footnotesize] {$1 \le r \le 5$, $g \ge 4$\\$\max \dfrac{\frac{2}{3}r}{r+4} = \dfrac{10}{27}$} (s6);
+  \draw[->, thick] (s8) edge[loop right, looseness=9, min distance=1.6cm]
+    node[right, align=left, font=\footnotesize] {$1 \le s \le 7$, $g \ge 2$\\$\max \dfrac{\frac{1}{4}s}{s+2} = \dfrac{7}{36}$} (s8);
+  \draw[->, thick, bend left=22] (s6) to
+    node[above, font=\footnotesize] {$1 \le r \le 5$, $g \ge 2$ ($\mathrm{cost}=\frac{2}{3}r$)} (s8);
+  \draw[->, thick, bend left=22] (s8) to
+    node[below, font=\footnotesize] {$1 \le s \le 7$, $g \ge 2$ ($\mathrm{cost}=\frac{1}{4}s$)} (s6);
+\end{tikzpicture}
+\caption{The $2$-state run-gap automaton $\mathcal{A}$ for faces of degree $d \ge 16$. Every elementary directed cycle has cost-to-length ratio at most $\frac{10}{27}$: the $6$-self-loop reaches $\frac{10}{27}$ at $r = 5$; the $8$-self-loop reaches $\frac{7}{36}$ at $s = 7$; and every $6 \to 8 \to 6$ two-cycle has ratio $\frac{(2/3)r + (1/4)s}{r + s + 4} \le \frac{43}{120} < \frac{10}{27}$.}
+\label{fig:automaton}
+\end{figure}
+
+Every closed directed walk in $\mathcal{A}$ decomposes into elementary directed cycles, so its overall cost-to-length ratio $\frac{\sum c(e)}{\sum \ell(e)}$ is bounded above by the maximum ratio over all elementary directed cycles of $\mathcal{A}$ (Karp's maximum cycle-mean principle~\cite{Karp1978}; equivalently, every term $c(e) \le \mu\,\ell(e)$ on each elementary cycle sums to $\sum c(e) \le \mu d$). Since $\mathcal{A}$ has only two states, there are only three elementary cycle types, and replacing $g$ by its minimum $\mathrm{gap}(t,t')$ only increases the ratio:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item \textbf{$6$-self-loop} ($1 \le r \le 5$, $g = 4$):
+  \[
+  \frac{\frac{2}{3}r}{r + 4} \le \frac{\frac{2}{3}\cdot 5}{5 + 4} = \frac{10}{27} \approx 0.37037.
+  \]
+  \item \textbf{$8$-self-loop} ($1 \le s \le 7$, $g = 2$):
+  \[
+  \frac{\frac{1}{4}s}{s + 2} \le \frac{\frac{1}{4}\cdot 7}{7 + 2} = \frac{7}{36} \approx 0.19444 < \frac{10}{27}.
+  \]
+  \item \textbf{Alternating $6 \to 8 \to 6$ two-cycle} ($1 \le r \le 5$, $1 \le s \le 7$, gaps $2 + 2 = 4$):
+  Since $\frac{1}{4} < \frac{10}{27} < \frac{2}{3}$, the fraction $\frac{\frac{2}{3}r + \frac{1}{4}s}{r + s + 4}$ is strictly increasing in $r$ and strictly decreasing in $s$ whenever it exceeds $\frac{1}{4}$; hence its maximum on $[1,5] \times [1,7]$ occurs at $(r,s) = (5,1)$:
+  \[
+  \frac{\frac{2}{3}r + \frac{1}{4}s}{r + s + 4} \le \frac{\frac{10}{3} + \frac{1}{4}}{5 + 1 + 4} = \frac{43}{120} \approx 0.35833 < \frac{10}{27}.
+  \]
+\end{enumerate}
+Therefore, for \emph{every} face $F$ of degree $d \ge 16$, the total outflow from $F$ is at most $\frac{10}{27}d$, leaving final charge
+\[
+w(F) \ge \left(1 - \frac{10}{27}\right) d = \frac{17}{27} d \ge \frac{17 \cdot 16}{27} = \frac{272}{27} = 10 + \frac{2}{27} > 10.
+\]
+
+\paragraph{Euler's formula.}
+We have shown $w(F) \ge 10$ for every face $F$. Summing over all $f$ faces gives
+\[
+2m = \sum_F w_0(F) = \sum_F w(F) \ge 10f \implies f \le \frac{m}{5}.
+\]
+Substituting into Euler's formula $n - m + f = \chi$ yields
+\[
+n - \chi = m - f \ge \frac{4}{5}m \implies m \le \frac{5}{4}(n - \chi). \qedhere
+\]
+\end{proof}
+
+\subsection{Global Reduction to All \texorpdfstring{$n \ge 5$}{n >= 5} Graphs via Direct \texorpdfstring{$H$}{H}-Block-Cut Decomposition}
+\label{sec:step3}
+
+We now complete the proof of Theorem~\ref{thm:bound} for arbitrary thrackleable graphs on $n \ge 5$ vertices.
+
+\begin{proof}[Proof of Theorem~\ref{thm:bound}]
+Set $c := \frac{5}{4}$. Let $G$ be any thrackleable graph on $n \ge 5$ vertices with $m$ edges. We treat three mutually exclusive and exhaustive cases.
+
+\paragraph{Case 1: $G$ is connected and triangle-free ($n \ge 1$).}
+If $n = 1$, then $m = 0 = \frac{5}{4}(n - 1)$. For $n \ge 2$, decompose $G$ into its blocks $B_1, \dots, B_t$, which satisfy $\sum_{i=1}^t (v_{B_i} - 1) = n - 1$ and $\sum_{i=1}^t e_{B_i} = m$. Each block $B$ of $G$ is one of:
+\begin{itemize}[nosep]
+  \item $K_2$: $e_B = 1 \le \frac{5}{4}(2 - 1)$;
+  \item a cycle $C_k$: since $G$ is triangle-free and $C_4$-free, $k \ge 5$, so $e_B = k \le \frac{5}{4}(k - 1) = \frac{5}{4}(v_B - 1)$;
+  \item a $2$-connected non-cycle: by Proposition~\ref{prop:2conn}, $e_B \le \frac{5}{4}(v_B - \chi_B) \le \frac{5}{4}(v_B - 1)$.
+\end{itemize}
+Summing over all blocks gives $m \le \frac{5}{4}(n - 1)$.
+
+\paragraph{Case 2: $G$ is connected and contains a triangle $C_3$ ($n \ge 5$).}
+Fix a plane thrackle drawing of $G$ and a triangle $C_3 = (u_0, u_1, u_2) \subseteq G$. Because the three edges of $C_3$ are pairwise adjacent, they have no crossings, so $C_3$ is a simple closed Jordan curve partitioning $\R^2 \setminus C_3$ into its open interior $I$ and open exterior $O$. Apply \emph{Conway's doubling} to $C_3$ (see Fulek--Pach~\cite[Lemma~5]{FP2011} and Tomar~\cite[Lemma~2.2]{Tomar2026}):
+\begin{itemize}[nosep]
+  \item replace each vertex $u_i \in V(C_3)$ by two closely spaced vertices $u_{i,I} \in I$ and $u_{i,O} \in O$;
+  \item replace each edge $u_i u_{i+1}$ of $C_3$ (indices mod $3$) by two crossing edges $u_{i,I} u_{i+1,O}$ and $u_{i,O} u_{i+1,I}$ routed inside a thin tubular neighborhood of $u_i u_{i+1}$, forming a $6$-cycle $C_6 = (u_{0,I}, u_{1,O}, u_{2,I}, u_{0,O}, u_{1,I}, u_{2,O})$;
+  \item reattach every external edge $e \in E(G) \setminus E(C_3)$ incident to $u_i$ to $u_{i,I}$ or $u_{i,O}$ according to whether $e$ departs $u_i$ into $I$ or $O$;
+  \item keep all remaining vertices and edges unchanged.
+\end{itemize}
+This yields a thrackleable graph $H$ on $N = n + 3 \ge 8$ vertices and $M = m + 3$ edges, equipped with the canonical projection $\pi : V(H) \to V(G)$ sending $u_{i,I}, u_{i,O} \mapsto u_i$ and fixing $V(H) \setminus V(C_6)$ bijectively. We verify three structural properties of $H$:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item \emph{Simplicity:} Because $G$ is simple and $C_3 = K_3$ has no external chords with both endpoints in $V(C_3)$, splitting each $u_i$ into $\{u_{i,I}, u_{i,O}\}$ creates neither loops nor parallel edges, and $C_6$ is a simple $6$-cycle.
+  \item \emph{Connectedness:} Since $G$ is connected, every vertex $v \in V(G) \setminus V(C_3)$ has a path in $G$ to $V(C_3)$ whose first vertex on $V(C_3)$ lifts to a vertex of the connected cycle $C_6$.
+  \item \emph{Unconditional bipartiteness ($\{I, O\}$ $2$-coloring):} Color $u_{i,I} \mapsto I$, $u_{i,O} \mapsto O$, and every $v \in V(H) \setminus V(C_6)$ by the region $I$ or $O$ of $\R^2 \setminus C_3$ containing $v$. Every edge of $C_6$ joins an $I$-vertex to an $O$-vertex. Every edge $u_i v \in E(G) \setminus E(C_3)$ ($v \notin V(C_3)$) crosses the opposite edge $u_{i+1} u_{i+2}$ of $C_3$ exactly once and does not cross the two edges incident to $u_i$; by the Jordan Curve Theorem (total crossing parity $1$, odd), $v$ lies in the opposite region from the side ($I$ or $O$) into which $u_i v$ departs $u_i$, so its endpoints in $H$ have opposite colors. Every edge $vw$ disjoint from $V(C_3)$ crosses each of the three edges of $C_3$ exactly once (total crossing parity $3$, odd), so $v$ and $w$ lie in opposite regions. Hence $H$ is bipartite, \emph{regardless} of whether $G$ contains other odd cycles or non-bipartite blocks sharing vertices with $C_3$.
+\end{enumerate}
+
+Now apply the block-cut decomposition \emph{directly to $H$}. For each block $\tilde{B}$ of $H$, define its surplus
+\[
+\tilde{g}(\tilde{B}) := \frac{5}{4}(v_{\tilde{B}} - 1) - e_{\tilde{B}},
+\]
+so that $\frac{5}{4}(N - 1) - M = \sum_{\tilde{B}} \tilde{g}(\tilde{B})$. Because $H$ is simple, bipartite, and $C_4$-free, every block $\tilde{B}$ of $H$ has strictly positive surplus:
+\begin{itemize}[nosep]
+  \item $\tilde{g}(K_2) = \frac{5}{4}(1) - 1 = \frac{1}{4}$;
+  \item $\tilde{g}(C_{2k}) = \frac{5}{4}(2k - 1) - 2k = \frac{2k - 5}{4} \ge \frac{1}{4}$ for every even cycle $C_{2k}$ ($k \ge 3$);
+  \item if $\tilde{B}$ is a $2$-connected non-cycle bipartite block, then Proposition~\ref{prop:2conn} with $\chi = 2$ yields $e_{\tilde{B}} \le \frac{5}{4}(v_{\tilde{B}} - 2)$, so $\tilde{g}(\tilde{B}) \ge \frac{5}{4}$.
+\end{itemize}
+We consider three exhaustive subcases for $H$:
+\begin{enumerate}[label=\textup{(2\alph*)},nosep]
+  \item \emph{$H$ contains at least one $2$-connected non-cycle block $\tilde{B}^*$.} (Note that this automatically absorbs every case where $C_3$ lies in a larger $2$-connected block of $G$, as well as every case where a non-bipartite or bipartite block of $G$ sharing a cut-vertex $x \in V(C_3)$ splits across $x_I, x_O$ and merges with $C_6$ into a single $2$-connected non-cycle bipartite block of $H$; for example, doubling $C_3$ in $\DB(3,13,0)$ produces the $2$-connected bipartite theta graph $\Theta(3,3,13)$.) Then
+  \[
+  \frac{5}{4}(N - 1) - M = \sum_{\tilde{B}} \tilde{g}(\tilde{B}) \ge \tilde{g}(\tilde{B}^*) \ge \frac{5}{4},
+  \]
+  giving $M \le \frac{5}{4}(N - 2) = \frac{5}{4}(n + 1)$, and therefore
+  \[
+  m = M - 3 \le \frac{5}{4}(n + 1) - 3 = \frac{5}{4}(n - 1) - \frac{1}{2} < \frac{5}{4}(n - 1).
+  \]
+  \item \emph{$H$ is unicyclic} (its only cycle block is $C_6$, plus bridges). Then $M = N$, so $m = M - 3 = N - 3 = n \le \frac{5}{4}(n - 1)$ for all $n \ge 5$.
+  \item \emph{Every $2$-connected block of $H$ is an even cycle, and $H$ has at least two cycle blocks.} Then $C_6$ is itself a block of $H$. Choose another cycle block $C_{2k}$ ($k \ge 3$) at minimum distance in the block-cut tree of $H$ from $C_6$, connected to $C_6$ by the unique shortest path $P_\ell$ of length $\ell \ge 0$. By minimality of $\ell$ and the absence of non-cycle $2$-connected blocks, the $\ell$ edges of $P_\ell$ are $\ell$ distinct $K_2$ blocks of $H$, and $(P_\ell \cup C_{2k}) \cap V(C_6)$ is a single cut-vertex $y \in V(C_6)$. Because the projection $\pi : V(H) \to V(G)$ is bijective on $V(H) \setminus V(C_6)$ and $V(P_\ell \cup C_{2k})$ meets $V(C_6)$ in the single vertex $y$, $\pi$ is \emph{injective} on $V(P_\ell \cup C_{2k})$. Hence $\pi(C_6 \cup P_\ell \cup C_{2k})$ is a subgraph of $G$ isomorphic to $\DB(3, 2k, \ell)$, which has $2k + \ell + 2$ vertices and $2k + \ell + 3$ edges. By Theorem~\ref{thm:n14}, $2k + \ell + 2 \ge 15$, i.e., $2k + \ell \ge 13$. Summing $\tilde{g}$ over the distinct blocks $C_6$, the $\ell$ bridges of $P_\ell$, and $C_{2k}$ in $H$ gives
+  \[
+  \frac{5}{4}(N - 1) - M \ge \tilde{g}(C_6) + \ell\,\tilde{g}(K_2) + \tilde{g}(C_{2k}) = \frac{1}{4} + \frac{\ell}{4} + \frac{2k - 5}{4} = \frac{2k + \ell - 4}{4} \ge \frac{9}{4}.
+  \]
+  Hence $M \le \frac{5}{4}(n + 2) - \frac{9}{4}$, and therefore
+  \[
+  m = M - 3 \le \frac{5}{4}(n + 2) - \frac{21}{4} = \frac{5}{4}(n - 1) - \frac{3}{2} < \frac{5}{4}(n - 1).
+  \]
+\end{enumerate}
+
+\paragraph{Case 3: $G$ is disconnected ($r \ge 2$ components, $n \ge 5$).}
+Let $G_1, \dots, G_r$ be the connected components of $G$, with $n_i = |V(G_i)|$ and $m_i = |E(G_i)|$. Define the component deficit $\Delta_i := \frac{5}{4} n_i - m_i$. Checking all component sizes:
+\begin{itemize}[nosep]
+  \item $n_i = 1$: $m_i = 0 \implies \Delta_i = \frac{5}{4}$;
+  \item $n_i = 2$: $m_i = 1 \implies \Delta_i = \frac{3}{2}$;
+  \item $n_i = 3$: $m_i \le 3 \implies \Delta_i \ge \frac{3}{4}$ (attained by $C_3$);
+  \item $n_i = 4$: by Theorem~\ref{thm:n14}, $m_i \le 4 \implies \Delta_i \ge 1$ (attained by $C_3$ plus a pendant edge);
+  \item $n_i \ge 5$: by Cases~1 and~2, $m_i \le \frac{5}{4}(n_i - 1) \implies \Delta_i \ge \frac{5}{4}$.
+\end{itemize}
+Hence $\Delta_i \ge \frac{3}{4}$ for every component $G_i$. Since $r \ge 2$,
+\[
+\frac{5}{4} n - m = \sum_{i=1}^r \Delta_i \ge 2 \cdot \frac{3}{4} = \frac{3}{2} > \frac{5}{4},
+\]
+which gives $m \le \frac{5}{4}(n - 1) - \frac{1}{4} < \frac{5}{4}(n - 1)$.
+
+In all three cases, $m \le \frac{5}{4}(n - 1)$, and since $m$ is an integer, $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ for all $n \ge 5$. Finally, for $1 \le n \le 14$, Theorem~\ref{thm:n14} gives $t(n) \le n < \frac{5}{4}n$, while for $n \ge 5$, $t(n) \le \frac{5}{4}(n - 1) < \frac{5}{4}n$. Hence $t(n) < \frac{5}{4}n$ for all $n \ge 1$ and $C_{78} \le \frac{5}{4}$.
+\end{proof}
+
+% =============================================================================
+\section{Tightness Barrier: Once-Subdivided Cairo Pentagonal Tiling}
+\label{sec:cairo}
+
+We now prove Proposition~\ref{prop:cairo}, showing that $\frac{5}{4}$ is the exact asymptotic limit for bipartite planar graphs avoiding all connected bicyclic subgraphs on at most $16$ vertices.
+
+\begin{definition}[Cairo Pentagonal Tiling Graph $G_0(r)$ and Torus $T_0(r)$]
+\label{def:cairo}
+For any integer $r \ge 2$, define the periodic Cairo pentagonal tiling torus $T_0(r)$ on $6r^2$ vertices and $10r^2$ edges as follows. Each fundamental cell $(x,y) \in (\mathbb{Z}/r\mathbb{Z})^2$ contains two degree-$4$ vertices $P(x,y), Q(x,y)$ and four degree-$3$ vertices $a(x,y), b(x,y), c(x,y), d(x,y)$, with the $10$ edges per cell:
+\begin{align*}
+&a(x,y)b(x,y),\; c(x,y)d(x,y),\; P(x,y)a(x,y),\; P(x,y)c(x,y),\; Q(x,y)b(x,y),\; Q(x,y)c(x,y),\\
+&P(x,y)b(x-1,y),\; P(x,y)d(x,y-1),\; Q(x,y)d(x+1,y),\; Q(x,y)a(x,y+1),
+\end{align*}
+where coordinates are taken modulo $r$. The finite planar patch $G_0(r)$ is obtained by restricting $(x,y) \in \{0,\dots,r-1\}^2$, omitting the wrap-around boundary edges, and taking the $2$-core. The \emph{once-subdivided Cairo patch} $G_1(r)$ is obtained by inserting one degree-$2$ subdivision vertex into every edge of $G_0(r)$.
+\end{definition}
+
+In $T_0(r)$, every vertex $P(x,y), Q(x,y)$ has degree $4$, every vertex $a, b, c, d$ has degree $3$, and each unit cell carries four pentagonal faces:
+\begin{align*}
+F_1 &= (P(x,y), a(x,y), b(x,y), Q(x,y), c(x,y)),\\
+F_2 &= (P(x+1,y), c(x+1,y), d(x+1,y), Q(x,y), b(x,y)),\\
+F_3 &= (Q(x,y), c(x,y), d(x,y), P(x,y+1), a(x,y+1)),\\
+F_4 &= (Q(x,y), d(x+1,y), P(x+1,y+1), b(x,y+1), a(x,y+1)).
+\end{align*}
+On the torus, Euler's formula holds with $6r^2 - 10r^2 + 4r^2 = 0$.
+
+\begin{proof}[Proof of Proposition~\ref{prop:cairo}]
+First, every finite patch $G_0(r)$ is a planar subgraph of the infinite periodic Cairo pentagonal tiling in $\R^2$ (the dual of the snub square Archimedean tiling). Subdividing every edge of $G_0(r)$ once produces a bipartite planar graph $G_1(r)$ with
+\[
+n_1(r) = |V(G_0(r))| + |E(G_0(r))| = 16r^2 - O(r), \qquad m_1(r) = 2|E(G_0(r))| = 20r^2 - O(r),
+\]
+so $\lim_{r \to \infty} m_1(r)/n_1(r) = \frac{20}{16} = \frac{5}{4}$.
+
+Next, observe that any connected bicyclic subgraph $K \subseteq G_1(r)$ with $\delta(K) \ge 2$ is the once-subdivision of a connected bicyclic subgraph $J \subseteq G_0(r)$ with $\delta(J) \ge 2$, and satisfies $|V(K)| = |V(J)| + |E(J)|$. Suppose $G_0(r)$ has girth $5$ and contains no subgraph isomorphic to $\Theta(2,3,3)$. Let $J \subseteq G_0(r)$ be any minimal bicycle (Lemma~\ref{lem:bicycle-class}):
+\begin{itemize}[nosep]
+  \item If $J = \DB(p,q,s)$ with $3 \le p \le q$ and $s \ge 0$, then girth $5$ forces $p, q \ge 5$, so $|V(J)| = p + q + s - 1 \ge 9$, $|E(J)| \ge 10$, and $|V(K)| = |V(J)| + |E(J)| \ge 19 > 16$.
+  \item If $J = \Theta(a,b,c)$ with $1 \le a \le b \le c$ and $b \ge 2$, then the two shortest cycles have lengths $a+b \ge 5$ and $a+c \ge 5$. Since $|V(J)| + |E(J)| = 2(a+b+c) - 1$:
+    \begin{itemize}[nosep]
+      \item if $a = 1$, then $b \ge 4$ and $c \ge 4$, so $a+b+c \ge 9$ and $|V(K)| \ge 17$;
+      \item if $a = 2$, then $b \ge 3$ and $c \ge 3$, so $a+b+c \ge 8$; the unique case with $a+b+c = 8$ is $\Theta(2,3,3)$ ($|V(K)| = 15$), which is forbidden, and every other triple has $a+b+c \ge 9$, giving $|V(K)| \ge 17$;
+      \item if $a \ge 3$, then $a+b+c \ge 9$ and $|V(K)| \ge 17$.
+    \end{itemize}
+\end{itemize}
+Hence it suffices to check that the infinite periodic Cairo tiling has girth $5$ and contains no $\Theta(2,3,3)$. Because any cycle of length $\le 4$ or subgraph $\Theta(2,3,3)$ has graph diameter at most $3$ (spanning at most $2$ unit cells in either coordinate), any such subgraph in the infinite tiling projects faithfully into the $6 \times 6$ periodic torus $T_0(6)$ ($216$ vertices, $360$ edges). Exhaustive verification on $T_0(6)$ in both \texttt{verify\_bound\_5\_4.py} and \texttt{audit\_v2\_math.py} confirms exact girth $5$ and zero occurrences of $\Theta(2,3,3)$ (in fact, every pair of vertices at distance $2$ in the Cairo tiling has at most one internally disjoint path of length $3$ avoiding their common neighbor, as can also be checked directly on the two orbits of vertices $P, Q$ and four orbits $a, b, c, d$).
+
+Therefore every once-subdivided patch $G_1(r)$ is bipartite, planar, of girth $2 \cdot 5 = 10$, and contains no connected bicyclic subgraph on at most $16$ vertices. Explicit measurements on finite patches confirm rapid convergence to $5/4$:
+\begin{center}
+\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Patch size $r$ & $4$ & $6$ & $8$ & $12$ \\
+\midrule
+Vertices $n_1(r)$ & 238 & 550 & 990 & 2,254 \\
+Edges $m_1(r)$ & 286 & 670 & 1,214 & 2,782 \\
+Ratio $m_1(r)/n_1(r)$ & 1.20168 & 1.21818 & 1.22626 & 1.23425 \\
+\bottomrule
+\end{tabular}
+\end{center}
+This completes the proof of Proposition~\ref{prop:cairo}.
+\end{proof}
+
+\begin{remark}[Breaking the $5/4$ Barrier]
+Every pair of adjacent pentagons in the unsubdivided Cairo tiling shares a single edge, forming $\Theta(1,4,4)$ ($8$ vertices, $9$ edges). Subdividing every edge once doubles all path lengths and produces $\Theta(2,8,8) = \DB(10,10,-2)$ on $17$ vertices and $18$ edges (two $10$-faces sharing a $2$-edge path). Similarly, two $10$-faces sharing a single edge form $\Theta(1,9,9) = \DB(10,10,-1)$ on $18$ vertices. Thus improving $C_{78}$ strictly below $\frac{5}{4}$ requires excluding $17$- and $18$-vertex bicyclic obstructions such as $\DB(10,10,-2)$ and $\DB(10,10,-1)$, together with discharging rules capable of extracting positive net charge from $10$-faces.
+\end{remark}
+
+% =============================================================================
+\section{Reproducibility, Artifacts, and AI-Assistance Disclosure}
+\label{sec:repro}
+
+\paragraph{Code and proof archive architecture.}
+All scripts, manifests, C/C++ verification checkers, and the independent zero-shared-code audit suite are distributed in the lightweight GitHub repository (\url{https://github.com/xccElephant/conway-thrackle-5-4}). The five compressed CNF+LRAT proof archives ($3{,}024.50\text{ MiB}$ compressed, $15{,}937.76\text{ MB}$ uncompressed, covering all $110$ archived / $107$ distinct proof units) are distributed via GitHub Release \texttt{v1.0.0} at \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} (with a Zenodo DataCite DOI archival mirror also prepared and linked in the repository once minted), with SHA-256 checksums recorded in \path{manifests/proof_manifest_v1.json} and \path{manifests/proof_manifest_v2.json}.
+
+All combinatorial, discharging, reduction, and Cairo-tiling assertions are verified by running (\texttt{verify\_bound\_5\_4.py} takes $\approx 15\text{ s}$; \texttt{audit\_v2\_math.py --quick} takes $\approx 2.5\text{ min}$):
+{\small
+\begin{verbatim}
+python3 scripts/verify_bound_5_4.py
+python3 independent_audit/audit_v2_math.py --quick
+\end{verbatim}
+}
+\noindent Complete cryptographic and formal \texttt{CakeLPR} verification of all proof archives runs via (supporting \texttt{--base-url}, \texttt{--zenodo-record}, or \texttt{--local-dir}):
+{\footnotesize
+\begin{verbatim}
+python3 scripts/verify_from_zenodo.py \
+  --base-url https://github.com/xccElephant/conway-thrackle-5-4/releases/download/v1.0.0 \
+  --cake-lpr /path/to/cake_lpr
+python3 independent_audit/audit_v2_proofs.py \
+  --archives-dir <DIR> --cake-lpr /path/to/cake_lpr
+\end{verbatim}
+}
+
+\paragraph{Methodology and AI-assistance disclosure.}
+AI coding and reasoning tools assisted the author during this research with SAT/CEGAR encoding engineering, cube-splitting proof orchestration, discharging frontier exploration, and independent zero-shared-code adversarial auditing (including identifying and repairing an initial gap in the block-cut reduction of Case~2 in Section~\ref{sec:step3}). No mathematical claim in this paper rests on unverified AI output: every computer-assisted result is grounded exclusively in explicit CNF+LRAT refutations certified by the HOL4/CakeML formally verified \texttt{CakeLPR} checker (and independently checked by \texttt{lrat-check} and \texttt{strict\_rup\_check}), exact rational and combinatorial verification scripts, and the self-contained human-readable proofs presented in Sections~\ref{sec:census}--\ref{sec:cairo}.
+
+% =============================================================================
+\appendix
+\section{Complete \texorpdfstring{$n = 13$}{n = 13} and \texorpdfstring{$n = 14$}{n = 14} Proof Censuses}
+\label{app:census}
+
+Tables~\ref{tab:census13} and~\ref{tab:census14} list all $40$ minimal $13$-vertex bicycles and all $48$ minimal $14$-vertex bicycles proved non-thrackleable in Theorem~\ref{thm:n14}. Every entry was solved with \texttt{break\_reflection = False} and independently verified by \texttt{strict\_rup\_check}, \texttt{lrat-check}, and HOL4/CakeML \texttt{CakeLPR} (\texttt{s VERIFIED UNSAT}). Full 64-hex SHA-256 digests of both \texttt{formula.cnf} and \texttt{proof.lrat} appear in \texttt{manifests/proof\_manifest\_v1.json} and \texttt{manifests/proof\_manifest\_v2.json}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete $n = 13$ minimal bicycle census ($40$ graphs: $25$ dumbbells + $15$ thetas; all \texttt{CakeLPR}-verified UNSAT, \texttt{break\_reflection = False}).}
+\label{tab:census13}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrl|lrrrl@{}}
+\toprule
+Graph & Clauses & Full & DRAT steps & LRAT SHA & Graph & Clauses & Full & DRAT steps & LRAT SHA \\
+\midrule
+$\mathrm{DB}(3,10,1)$ & 88,172 & 0 & 769,821 & \texttt{286d7879} & $\mathrm{DB}(5,9,0)$ & 71,678 & 0 & 344,688 & \texttt{e455b32e} \\
+$\mathrm{DB}(3,11,0)$ & 75,506 & 0 & 256,978 & \texttt{e120fd84} & $\mathrm{DB}(6,6,2)$ & 80,411 & 0 & 206,172 & \texttt{4284dfd5} \\
+$\mathrm{DB}(3,3,8)$ & 42,550 & 0 & 421 & \texttt{6557aa46} & $\mathrm{DB}(6,7,1)$ & 71,210 & 0 & 197,999 & \texttt{d6857988} \\
+$\mathrm{DB}(3,4,7)$ & 31,428 & 13 & 212 & \texttt{aded6cca} & $\mathrm{DB}(6,8,0)$ & 74,021 & 0 & 176,145 & \texttt{f9bbce5c} \\
+$\mathrm{DB}(3,5,6)$ & 47,107 & 0 & 3,551 & \texttt{26aadcd8} & $\mathrm{DB}(7,7,0)$ & 70,931 & 0 & 359,505 & \texttt{71abf305} \\
+$\mathrm{DB}(3,6,5)$ & 87,070 & 0 & 682,401 & \texttt{a5ddd983} & $\Theta(1,2,11)$ & 80,548 & 0 & 532,183 & \texttt{a462c23f} \\
+$\mathrm{DB}(3,7,4)$ & 50,624 & 0 & 35,768 & \texttt{0e79823a} & $\Theta(1,3,10)$ & 17,978 & 0 & 346 & \texttt{8c27cc2e} \\
+$\mathrm{DB}(3,8,3)$ & 88,638 & 0 & 640,830 & \texttt{8476d4cf} & $\Theta(1,4,9)$ & 76,050 & 0 & 310,122 & \texttt{60e66bb1} \\
+$\mathrm{DB}(3,9,2)$ & 48,017 & 0 & 17,534 & \texttt{0d589f93} & $\Theta(1,5,8)$ & 72,885 & 0 & 171,228 & \texttt{90517012} \\
+$\mathrm{DB}(4,10,0)$ & 42,368 & 62 & 210 & \texttt{69e0cb3f} & $\Theta(1,6,7)$ & 77,422 & 0 & 213,534 & \texttt{fb2ed505} \\
+$\mathrm{DB}(4,4,6)$ & 56,398 & 48 & 212 & \texttt{1ec62ea4} & $\Theta(2,2,10)$ & 52,731 & 24 & 234 & \texttt{47a68ec7} \\
+$\mathrm{DB}(4,5,5)$ & 40,175 & 35 & 268 & \texttt{08fcc715} & $\Theta(2,3,9)$ & 83,348 & 0 & 473,553 & \texttt{8af4f1b9} \\
+$\mathrm{DB}(4,6,4)$ & 56,661 & 13 & 237 & \texttt{4ad09c37} & $\Theta(2,4,8)$ & 80,495 & 0 & 288,353 & \texttt{c90bc96c} \\
+$\mathrm{DB}(4,7,3)$ & 46,322 & 35 & 342 & \texttt{0438be05} & $\Theta(2,5,7)$ & 77,023 & 0 & 331,754 & \texttt{96d89faa} \\
+$\mathrm{DB}(4,8,2)$ & 55,779 & 35 & 361 & \texttt{4ae861ef} & $\Theta(2,6,6)$ & 87,033 & 0 & 229,023 & \texttt{98193932} \\
+$\mathrm{DB}(4,9,1)$ & 36,508 & 35 & 297 & \texttt{2625385d} & $\Theta(3,3,8)$ & 78,449 & 0 & 293,263 & \texttt{d9a42ab9} \\
+$\mathrm{DB}(5,5,4)$ & 70,214 & 0 & 222,373 & \texttt{ede326e3} & $\Theta(3,4,7)$ & 81,958 & 0 & 347,225 & \texttt{c9c56636} \\
+$\mathrm{DB}(5,6,3)$ & 79,933 & 0 & 264,487 & \texttt{ab1fff29} & $\Theta(3,5,6)$ & 82,742 & 0 & 205,011 & \texttt{7e1ace9b} \\
+$\mathrm{DB}(5,7,2)$ & 69,110 & 0 & 492,808 & \texttt{16663c4a} & $\Theta(4,4,6)$ & 86,388 & 0 & 359,809 & \texttt{fca74a90} \\
+$\mathrm{DB}(5,8,1)$ & 81,819 & 0 & 256,363 & \texttt{f874f051} & $\Theta(4,5,5)$ & 78,347 & 0 & 419,733 & \texttt{c45b80dd} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete $n = 14$ minimal bicycle census ($48$ graphs: $30$ dumbbells + $18$ thetas; all \texttt{CakeLPR}-verified UNSAT, \texttt{break\_reflection = False}).}
+\label{tab:census14}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrl|lrrrl@{}}
+\toprule
+Graph & Clauses & Full & DRAT steps & LRAT SHA & Graph & Clauses & Full & DRAT steps & LRAT SHA \\
+\midrule
+$\mathrm{DB}(3,10,2)$ & 131,494 & 0 & 2,091,214 & \texttt{c428d014} & $\mathrm{DB}(6,6,3)$ & 117,771 & 0 & 516,159 & \texttt{3e1f486c} \\
+$\mathrm{DB}(3,11,1)$ & 64,807 & 0 & 52,094 & \texttt{f051be64} & $\mathrm{DB}(6,7,2)$ & 106,572 & 0 & 606,183 & \texttt{8ef8c1f6} \\
+$\mathrm{DB}(3,12,0)$ & 118,957 & 0 & 2,315,162 & \texttt{edaa2db2} & $\mathrm{DB}(6,8,1)$ & 119,953 & 0 & 506,728 & \texttt{c9aa52a8} \\
+$\mathrm{DB}(3,3,9)$ & 49,010 & 0 & 6,509 & \texttt{a55e64db} & $\mathrm{DB}(6,9,0)$ & 105,589 & 0 & 560,357 & \texttt{661c65b4} \\
+$\mathrm{DB}(3,4,8)$ & 88,796 & 26 & 213 & \texttt{2e50ea56} & $\mathrm{DB}(7,7,1)$ & 105,323 & 0 & 914,322 & \texttt{ac3eb00e} \\
+$\mathrm{DB}(3,5,7)$ & 59,071 & 0 & 19,216 & \texttt{0dffe7e3} & $\mathrm{DB}(7,8,0)$ & 113,370 & 0 & 589,577 & \texttt{5749f8d4} \\
+$\mathrm{DB}(3,6,6)$ & 125,962 & 0 & 1,661,333 & \texttt{11f63ce6} & $\Theta(1,2,12)$ & 116,370 & 0 & 1,286,191 & \texttt{17c64524} \\
+$\mathrm{DB}(3,7,5)$ & 63,356 & 0 & 40,435 & \texttt{3e1e9eb1} & $\Theta(1,3,11)$ & 20,472 & 0 & 346 & \texttt{88afd1b9} \\
+$\mathrm{DB}(3,8,4)$ & 131,022 & 0 & 1,937,288 & \texttt{7bd302f8} & $\Theta(1,4,10)$ & 108,974 & 0 & 1,153,014 & \texttt{064e8132} \\
+$\mathrm{DB}(3,9,3)$ & 69,589 & 0 & 75,096 & \texttt{35306e69} & $\Theta(1,5,9)$ & 113,703 & 0 & 520,323 & \texttt{466fa99e} \\
+$\mathrm{DB}(4,10,1)$ & 96,294 & 26 & 328 & \texttt{d49ca47c} & $\Theta(1,6,8)$ & 105,787 & 0 & 705,431 & \texttt{29e6eb94} \\
+$\mathrm{DB}(4,11,0)$ & 89,439 & 24 & 219 & \texttt{41d943e3} & $\Theta(1,7,7)$ & 127,737 & 0 & 458,778 & \texttt{4e7911c3} \\
+$\mathrm{DB}(4,4,7)$ & 89,032 & 40 & 212 & \texttt{3b303a74} & $\Theta(2,2,11)$ & 100,709 & 26 & 234 & \texttt{e1d7da48} \\
+$\mathrm{DB}(4,5,6)$ & 74,701 & 38 & 257 & \texttt{4ff8f748} & $\Theta(2,3,10)$ & 121,363 & 0 & 1,320,494 & \texttt{d2d817ed} \\
+$\mathrm{DB}(4,6,5)$ & 71,651 & 14 & 236 & \texttt{59006b3a} & $\Theta(2,4,9)$ & 111,145 & 0 & 684,274 & \texttt{5993793b} \\
+$\mathrm{DB}(4,7,4)$ & 79,458 & 26 & 306 & \texttt{1eb3df97} & $\Theta(2,5,8)$ & 119,149 & 0 & 771,338 & \texttt{a631445a} \\
+$\mathrm{DB}(4,8,3)$ & 64,863 & 38 & 280 & \texttt{29ed514c} & $\Theta(2,6,7)$ & 120,100 & 0 & 543,981 & \texttt{63f56b8e} \\
+$\mathrm{DB}(4,9,2)$ & 84,694 & 14 & 352 & \texttt{9334e12f} & $\Theta(3,3,9)$ & 121,248 & 0 & 818,827 & \texttt{69296d7f} \\
+$\mathrm{DB}(5,10,0)$ & 117,196 & 0 & 908,661 & \texttt{a0624f32} & $\Theta(3,4,8)$ & 116,062 & 0 & 1,567,005 & \texttt{5f069aaa} \\
+$\mathrm{DB}(5,5,5)$ & 99,923 & 0 & 188,978 & \texttt{cf0c118b} & $\Theta(3,5,7)$ & 129,978 & 0 & 693,682 & \texttt{a78ec179} \\
+$\mathrm{DB}(5,6,4)$ & 118,252 & 0 & 747,680 & \texttt{a6555eea} & $\Theta(3,6,6)$ & 111,337 & 0 & 1,248,281 & \texttt{7747533e} \\
+$\mathrm{DB}(5,7,3)$ & 99,562 & 0 & 1,489,911 & \texttt{0ae96fc2} & $\Theta(4,4,7)$ & 120,032 & 0 & 997,610 & \texttt{eefcb633} \\
+$\mathrm{DB}(5,8,2)$ & 121,341 & 0 & 738,410 & \texttt{00370e6b} & $\Theta(4,5,6)$ & 119,759 & 0 & 804,875 & \texttt{bc1f6be5} \\
+$\mathrm{DB}(5,9,1)$ & 102,355 & 0 & 399,301 & \texttt{edcc7610} & $\Theta(5,5,5)$ & 128,701 & 0 & 1,192,911 & \texttt{8e4ab6e8} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{CN2000}
+G.~Cairns and Y.~Nikolayevsky,
+\emph{Bounds for generalized thrackles},
+Discrete \& Computational Geometry \textbf{23} (2000), 191--206.
+
+\bibitem{CN2009}
+G.~Cairns and Y.~Nikolayevsky,
+\emph{Generalized thrackle drawings of non-bipartite graphs},
+Discrete \& Computational Geometry \textbf{41} (2009), 119--134.
+
+\bibitem{FP2011}
+R.~Fulek and J.~Pach,
+\emph{A computational approach to Conway's thrackle conjecture},
+Computational Geometry: Theory and Applications \textbf{44} (2011), 345--355.
+
+\bibitem{FP2019}
+R.~Fulek and J.~Pach,
+\emph{Thrackles: structure and existence},
+Discrete Applied Mathematics \textbf{256} (2019), 50--62.
+
+\bibitem{GX2017}
+L.~Goddyn and Y.~Xu,
+\emph{On the bounds of Conway's thrackle conjecture},
+Discrete \& Computational Geometry \textbf{58} (2017), 410--416.
+
+\bibitem{HHW2014}
+M.~J.~H. Heule, W.~A. Hunt Jr., and N.~Wetzler,
+\emph{Trimming while checking clausal proofs},
+Formal Methods in Computer-Aided Design (FMCAD 2013), IEEE, pp.~181--188; software \texttt{drat-trim} (\texttt{lrat-check}), \url{https://github.com/marijnheule/drat-trim}.
+
+\bibitem{Karp1978}
+R.~M. Karp,
+\emph{A characterization of the minimum cycle mean in a digraph},
+Discrete Mathematics \textbf{23} (1978), 309--311.
+
+\bibitem{LPS1997}
+L.~Lov\'asz, J.~Pach, and M.~Szegedy,
+\emph{On Conway's thrackle conjecture},
+Discrete \& Computational Geometry \textbf{18} (1997), 369--376.
+
+\bibitem{Pammer2014}
+B.~Pammer,
+\emph{Conway's Thrackle Conjecture},
+Master's Thesis, Graz University of Technology, 2014.
+
+\bibitem{Scoppetto2026}
+L.~Scoppetto,
+\emph{An improved bound on Conway's thrackle conjecture},
+arXiv:2610.17508, October 2026.
+
+\bibitem{Simon2026}
+D.~G. Simon,
+\emph{A $4/3$ upper bound for Conway's thrackle conjecture},
+arXiv:2610.31589v2, October/November 2026.
+
+\bibitem{THM2023}
+Y.~K. Tan, M.~J.~H. Heule, and M.~O. Myreen,
+\emph{Verified propagation redundancy and compositional UNSAT checking in CakeML},
+International Journal on Software Tools for Technology Transfer \textbf{25} (2023), 167--184; software \texttt{CakeLPR}, \url{https://github.com/tanyongkiam/cake_lpr}.
+
+\bibitem{TaoConstants}
+T.~Tao et al.,
+\emph{Optimization problems / constants database (constant $C_{78}$)},
+\url{https://github.com/teorth/optimizationproblems}.
+
+\bibitem{Tomar2026}
+T.~S. Tomar,
+\emph{Formalized $4/3$ bound for Conway's thrackle conjecture},
+Hexagon:2611.00383v3, November 2026.
+
+\bibitem{Woodall1971}
+D.~R. Woodall,
+\emph{Thrackles and deadlock},
+in \emph{Combinatorial Mathematics and its Applications} (D.~J.~A. Welsh, ed.), Academic Press, London, 1971, pp.~335--347.
+
+\bibitem{Xu2014}
+Y.~Xu,
+\emph{On Conway's Thrackle Conjecture},
+Master's Thesis, Simon Fraser University, 2014.
+
+\bibitem{Xu2021}
+Y.~Xu,
+\emph{An improved upper bound on Conway's thrackle conjecture},
+Ars Mathematica Contemporanea \textbf{20} (2021), 241--254.
+
+\end{thebibliography}
+
+\end{document}

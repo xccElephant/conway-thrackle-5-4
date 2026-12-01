@@ -1,0 +1,25 @@
+{
+  "title": "Conway's Thrackle Conjecture for n <= 14 and the Sharp 5/4 Upper Bound via Formally Verified SAT Proofs",
+  "description": "Code, verification manifests, independent zero-shared-code audit suite, and LaTeX manuscript establishing Conway's Thrackle Conjecture for all n <= 14, excluding five key 15-16 vertex generalized dumbbells via HOL4/CakeML CakeLPR-certified UNSAT proofs, proving the global upper bound m <= floor(5(n-1)/4) for all n >= 5 (hence C_78 <= 5/4), and demonstrating sharpness for <= 16-vertex local obstructions via the once-subdivided Cairo pentagonal tiling.",
+  "upload_type": "software",
+  "publication_date": "2026-12-01",
+  "creators": [
+    {
+      "name": "Xiang, Chucheng"
+    }
+  ],
+  "keywords": [
+    "Conway's Thrackle Conjecture",
+    "thrackle",
+    "topological graph theory",
+    "combinatorial maps",
+    "SAT solving",
+    "LRAT",
+    "CakeLPR",
+    "discharging method",
+    "Cairo pentagonal tiling"
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "version": "2.0.0"
+}
