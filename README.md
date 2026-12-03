@@ -1,8 +1,9 @@
 # Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound
 
-**Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`)  
+**Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))  
+**Zenodo DOI:** [`doi:10.5281/zenodo.24792751`](https://doi.org/10.5281/zenodo.24792751) (Concept DOI: [`10.5281/zenodo.24792750`](https://doi.org/10.5281/zenodo.24792750))  
 **Preprint:** [`aiXiv:2612.01074`](https://aixiv.online/abs/2612.01074) · [`paper/conway_thrackle_5_4.pdf`](paper/conway_thrackle_5_4.pdf) ([LaTeX source](paper/conway_thrackle_5_4.tex))  
-**Proof Dataset (GitHub Release `v1.0.0`, 2.95 GiB / 3,024.50 MiB compressed):** <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0> *(a Zenodo DataCite DOI archival mirror is also prepared and will be linked here once minted)*
+**Proof Dataset (GitHub Release `v1.0.0`, 2.95 GiB / 3,024.50 MiB compressed):** <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0> · [Zenodo Record `24792751`](https://zenodo.org/records/24792751)
 
 ---
 
@@ -45,7 +46,7 @@ Let $G = (V, E)$ be a finite simple thrackleable graph on $n = |V(G)|$ vertices 
 
 ## Repository and Proof Dataset Architecture
 
-To keep the Git tree lightweight (`< 1 MB`), the five compressed CNF + LRAT proof archives (`3,024.50 MiB` / `2.95 GiB` compressed across 5 `.tar.xz` assets, each `< 1.0 GiB`; `15,937.76 MB` uncompressed) are hosted on GitHub Release `v1.0.0` at <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0> (with a Zenodo DataCite DOI archival mirror also prepared and to be linked once minted):
+To keep the Git tree lightweight (`< 1 MB`), the five compressed CNF + LRAT proof archives (`3,024.50 MiB` / `2.95 GiB` compressed across 5 `.tar.xz` assets, each `< 1.0 GiB`; `15,937.76 MB` uncompressed) are hosted on GitHub Release `v1.0.0` at <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0>, with the preprint, LaTeX source, SHA-256 manifests, triple-checker logs, and verification scripts permanently archived on Zenodo at [`doi:10.5281/zenodo.24792751`](https://doi.org/10.5281/zenodo.24792751):
 
 | Archive (Release `v1.0.0` / Zenodo mirror) | Scope | Proof Units | Compressed Size | Archive SHA-256 |
 | --- | --- | ---: | ---: | --- |
