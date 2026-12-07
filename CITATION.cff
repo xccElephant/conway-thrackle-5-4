@@ -1,0 +1,62 @@
+cff-version: 1.2.0
+message: "If you cite this software, proof dataset, or preprint, please use the metadata below."
+type: software
+title: "Conway's Thrackle Conjecture for n <= 14 and the Sharp 5/4 Upper Bound via Formally Verified SAT Proofs"
+version: 2.0.0
+date-released: "2026-12-01"
+doi: 10.5281/zenodo.24792751
+url: "https://doi.org/10.5281/zenodo.24792751"
+repository-code: "https://github.com/xccElephant/conway-thrackle-5-4"
+license: MIT
+authors:
+  - family-names: Xiang
+    given-names: Chucheng
+    email: xcc2020@mail.ustc.edu.cn
+    orcid: "https://orcid.org/0009-0000-3310-5528"
+abstract: >-
+  Code, verification manifests, independent zero-shared-code audit suite, and
+  LaTeX manuscript establishing Conway's Thrackle Conjecture for all n <= 14,
+  excluding five key 15-16 vertex generalized dumbbells via HOL4/CakeML
+  CakeLPR-certified UNSAT proofs, proving the global upper bound
+  m <= floor(5(n-1)/4) for all n >= 5 (hence C_78 <= 5/4), and demonstrating
+  sharpness for <= 16-vertex local obstructions via the once-subdivided Cairo
+  pentagonal tiling.
+keywords:
+  - "Conway's Thrackle Conjecture"
+  - "thrackle"
+  - "topological graph theory"
+  - "combinatorial maps"
+  - "SAT solving"
+  - "LRAT"
+  - "CakeLPR"
+  - "discharging method"
+  - "Cairo pentagonal tiling"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24792751
+    description: "Zenodo Version DOI"
+  - type: doi
+    value: 10.5281/zenodo.24792750
+    description: "Zenodo Concept DOI (all versions)"
+  - type: url
+    value: "https://hexagonmath.org/2612.00533v1"
+    description: "Hexagon preprint (hexagon:2612.00533v1)"
+  - type: url
+    value: "https://aixiv.online/abs/2612.01074"
+    description: "aiXiv preprint (aiXiv:2612.01074)"
+  - type: url
+    value: "https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0"
+    description: "GitHub archival release v1.0.0 (2.95 GiB CakeLPR-verified proof archives)"
+preferred-citation:
+  type: article
+  title: "Conway's Thrackle Conjecture for n <= 14 and the Sharp 5/4 Upper Bound via Formally Verified SAT Proofs"
+  authors:
+    - family-names: Xiang
+      given-names: Chucheng
+      email: xcc2020@mail.ustc.edu.cn
+      orcid: "https://orcid.org/0009-0000-3310-5528"
+  year: 2026
+  month: 12
+  doi: 10.5281/zenodo.24792751
+  url: "https://hexagonmath.org/2612.00533v1"
+  notes: "Concept DOI: 10.5281/zenodo.24792750; Hexagon: hexagon:2612.00533v1; aiXiv: aiXiv:2612.01074; GitHub Release v1.0.0."
