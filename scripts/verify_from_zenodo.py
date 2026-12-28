@@ -10,8 +10,8 @@ Examples:
     --base-url https://github.com/xccElephant/conway-thrackle-5-4/releases/download/v1.0.0 \
     --cake-lpr /path/to/cake_lpr
 
-  # Verify from a Zenodo record ID:
-  python3 scripts/verify_from_zenodo.py --zenodo-record <RECORD_ID> --cake-lpr /path/to/cake_lpr
+  # Verify directly from Zenodo Record 24792751 (doi:10.5281/zenodo.24792751):
+  python3 scripts/verify_from_zenodo.py --zenodo-record 24792751 --cake-lpr /path/to/cake_lpr
 
   # Verify from a local directory containing the .tar.xz archives:
   python3 scripts/verify_from_zenodo.py --local-dir /tmp/zenodo_thrackle_upload --cake-lpr /path/to/cake_lpr
@@ -46,6 +46,11 @@ EXPECTED_CUBE_BASE_CLAUSES = 31571
 EXPECTED_CUBE_HDR_VARS = 3038
 
 
+def require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise RuntimeError(msg)
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -64,7 +69,7 @@ def download_from_base_url(base_url: str, dest_dir: Path, filenames: list[str]) 
             continue
         url = f"{prefix}/{name}"
         print(f"[HTTP] Downloading {url} ...", flush=True)
-        req = urllib.request.Request(url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.1"})
         tmp = dest_dir / (name + ".tmp")
         with urllib.request.urlopen(req, timeout=600) as r, tmp.open("wb") as out:
             shutil.copyfileobj(r, out, length=1 << 20)
@@ -75,7 +80,7 @@ def download_from_zenodo(record_id: str, dest_dir: Path, filenames: list[str]) -
     dest_dir.mkdir(parents=True, exist_ok=True)
     api_url = f"https://zenodo.org/api/records/{record_id}"
     print(f"[ZENODO] Fetching record metadata: {api_url}", flush=True)
-    req = urllib.request.Request(api_url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.0"})
+    req = urllib.request.Request(api_url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.1"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         record = json.loads(resp.read().decode("utf-8"))
     files_by_name = {f["key"]: f["links"]["self"] for f in record.get("files", [])}
@@ -88,7 +93,7 @@ def download_from_zenodo(record_id: str, dest_dir: Path, filenames: list[str]) -
             raise FileNotFoundError(f"File '{name}' not found in Zenodo record {record_id}. Available: {sorted(files_by_name)}")
         url = files_by_name[name]
         print(f"[ZENODO] Downloading {name} ...", flush=True)
-        dl_req = urllib.request.Request(url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.0"})
+        dl_req = urllib.request.Request(url, headers={"User-Agent": "conway-thrackle-5-4-verifier/1.1"})
         tmp = dest_dir / (name + ".tmp")
         with urllib.request.urlopen(dl_req, timeout=600) as r, tmp.open("wb") as out:
             shutil.copyfileobj(r, out, length=1 << 20)
@@ -122,7 +127,7 @@ def verify_8cube_completeness(proofs_dir: Path, group: str) -> None:
     var_tuples = set()
     for cid in range(8):
         cnf = proofs_dir / group / f"cube_{cid:02d}" / "formula.cnf"
-        assert cnf.is_file(), f"Missing cube CNF: {cnf}"
+        require(cnf.is_file(), f"Missing cube CNF: {cnf}")
         hdr_vars = hdr_clauses = None
         clause_lines = []
         with cnf.open() as f:
@@ -135,49 +140,49 @@ def verify_8cube_completeness(proofs_dir: Path, group: str) -> None:
                     hdr_vars, hdr_clauses = int(parts[2]), int(parts[3])
                     continue
                 clause_lines.append(s)
-        assert hdr_vars == EXPECTED_CUBE_HDR_VARS, f"{group}/cube_{cid:02d}: expected {EXPECTED_CUBE_HDR_VARS} vars, got {hdr_vars}"
-        assert len(clause_lines) == hdr_clauses
+        require(hdr_vars == EXPECTED_CUBE_HDR_VARS, f"{group}/cube_{cid:02d}: expected {EXPECTED_CUBE_HDR_VARS} vars, got {hdr_vars}")
+        require(len(clause_lines) == hdr_clauses, f"{group}/cube_{cid:02d}: clause count {len(clause_lines)} != header {hdr_clauses}")
         base_block = "\n".join(clause_lines[:EXPECTED_CUBE_BASE_CLAUSES]).encode("utf-8")
         base_hashes.add(hashlib.sha256(base_block).hexdigest())
         unit_lits = []
         for idx in range(EXPECTED_CUBE_BASE_CLAUSES, EXPECTED_CUBE_BASE_CLAUSES + 3):
             toks = [int(x) for x in clause_lines[idx].split()]
-            assert len(toks) == 2 and toks[1] == 0, f"{group}/cube_{cid:02d}: expected unit clause at index {idx}"
+            require(len(toks) == 2 and toks[1] == 0, f"{group}/cube_{cid:02d}: expected unit clause at index {idx}")
             unit_lits.append(toks[0])
         var_tuples.add(tuple(abs(x) for x in unit_lits))
         sign_tuples.add(tuple(1 if x > 0 else -1 for x in unit_lits))
 
-    assert len(base_hashes) == 1, f"{group}: base CNFs are not byte-identical across 8 cubes!"
-    assert var_tuples == {EXPECTED_CUBE_VARS}, f"{group}: unexpected split variables {var_tuples}"
-    assert sign_tuples == set(itertools.product((-1, 1), repeat=3)), f"{group}: incomplete 8-cube Boolean partition!"
+    require(len(base_hashes) == 1, f"{group}: base CNFs are not byte-identical across 8 cubes!")
+    require(var_tuples == {EXPECTED_CUBE_VARS}, f"{group}: unexpected split variables {var_tuples}")
+    require(sign_tuples == set(itertools.product((-1, 1), repeat=3)), f"{group}: incomplete 8-cube Boolean partition!")
     print(f"  [PASS] 8-cube completeness for {group}: byte-identical {EXPECTED_CUBE_BASE_CLAUSES}-clause base CNF (sha256={next(iter(base_hashes))[:16]}...) + full {{-1,+1}}^3 over {list(EXPECTED_CUBE_VARS)}", flush=True)
 
 
 def verify_single_unit(task: dict) -> dict:
     cnf_path = Path(task["cnf"])
     lrat_path = Path(task["lrat"])
-    assert cnf_path.is_file(), f"Missing CNF: {cnf_path}"
-    assert lrat_path.is_file(), f"Missing LRAT: {lrat_path}"
-    assert sha256_file(cnf_path) == task["cnf_sha256"], f"CNF SHA-256 mismatch: {task['label']}"
-    assert sha256_file(lrat_path) == task["lrat_sha256"], f"LRAT SHA-256 mismatch: {task['label']}"
+    require(cnf_path.is_file(), f"Missing CNF: {cnf_path}")
+    require(lrat_path.is_file(), f"Missing LRAT: {lrat_path}")
+    require(sha256_file(cnf_path) == task["cnf_sha256"], f"CNF SHA-256 mismatch: {task['label']}")
+    require(sha256_file(lrat_path) == task["lrat_sha256"], f"LRAT SHA-256 mismatch: {task['label']}")
 
     timings = {}
     if task["lrat_bin"]:
         t0 = time.time()
         p = subprocess.run([task["lrat_bin"], str(cnf_path), str(lrat_path)], capture_output=True, text=True)
-        assert p.returncode == 0 and "c VERIFIED" in p.stdout, f"lrat-check FAILED on {task['label']}: {p.stdout} {p.stderr}"
+        require(p.returncode == 0 and "c VERIFIED" in p.stdout, f"lrat-check FAILED on {task['label']}: {p.stdout} {p.stderr}")
         timings["lrat_s"] = round(time.time() - t0, 2)
 
     if task["strict_rup_bin"]:
         t0 = time.time()
         p = subprocess.run([task["strict_rup_bin"], str(cnf_path), str(lrat_path)], capture_output=True, text=True)
-        assert p.returncode == 0 and "VERIFIED STRICT RUP" in p.stdout, f"strict_rup_check FAILED on {task['label']}"
+        require(p.returncode == 0 and "VERIFIED STRICT RUP" in p.stdout, f"strict_rup_check FAILED on {task['label']}")
         timings["rup_s"] = round(time.time() - t0, 2)
 
     if task["cake_lpr_bin"]:
         t0 = time.time()
         p = subprocess.run([task["cake_lpr_bin"], str(cnf_path), str(lrat_path)], capture_output=True, text=True)
-        assert p.returncode == 0 and "s VERIFIED UNSAT" in p.stdout, f"cake_lpr FAILED on {task['label']}: {p.stdout} {p.stderr}"
+        require(p.returncode == 0 and "s VERIFIED UNSAT" in p.stdout, f"cake_lpr FAILED on {task['label']}: {p.stdout} {p.stderr}")
         timings["cake_s"] = round(time.time() - t0, 2)
 
     return {"label": task["label"], **timings}
@@ -187,7 +192,7 @@ def main():
     ap = argparse.ArgumentParser(description="Verify Conway Thrackle 5/4 proof archives from a GitHub Release URL, Zenodo record, or local directory.")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--base-url", type=str, help="Base HTTP/HTTPS URL serving the .tar.xz archives (e.g., https://github.com/xccElephant/conway-thrackle-5-4/releases/download/v1.0.0).")
-    src.add_argument("--zenodo-record", type=str, help="Zenodo record ID to download proof archives from.")
+    src.add_argument("--zenodo-record", type=str, help="Zenodo record ID to download proof archives from (e.g., 24792751 for doi:10.5281/zenodo.24792751).")
     src.add_argument("--local-dir", type=Path, help="Local directory containing the .tar.xz proof archives.")
     ap.add_argument("--work-dir", type=Path, default=Path("/tmp/conway_thrackle_verify"), help="Working directory for downloads, unpacking, and compiled checkers.")
     ap.add_argument("--v2-only", action="store_true", help="Verify only the 4 v2 archives (66 units); default verifies all 5 v1+v2 archives (110 archived / 107 distinct units).")
@@ -232,10 +237,10 @@ def main():
     unpack_v2 = args.work_dir / "unpacked_v2"
     for a in archives:
         ap_path = archives_dir / a["archive"]
-        assert ap_path.is_file(), f"Archive not found: {ap_path}"
-        assert ap_path.stat().st_size == a["bytes"], f"Size mismatch for {ap_path.name}"
+        require(ap_path.is_file(), f"Archive not found: {ap_path}")
+        require(ap_path.stat().st_size == a["bytes"], f"Size mismatch for {ap_path.name}")
         got = sha256_file(ap_path)
-        assert got == a["sha256"], f"SHA-256 mismatch for {ap_path.name}: expected {a['sha256']}, got {got}"
+        require(got == a["sha256"], f"SHA-256 mismatch for {ap_path.name}: expected {a['sha256']}, got {got}")
         dest = unpack_v1 if a["subdir"] == "v1" else unpack_v2
         dest.mkdir(parents=True, exist_ok=True)
         print(f"  [PASS] {ap_path.name} SHA-256 verified ({a['bytes'] / (1024*1024):.2f} MiB); extracting...", flush=True)

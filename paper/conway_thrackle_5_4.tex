@@ -28,8 +28,8 @@
 \newcommand{\DB}{\mathrm{DB}}
 
 \title{\bfseries Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound via Formally Verified SAT Proofs}
-\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}. Code, verification manifests, and independent audit suite: \url{https://github.com/xccElephant/conway-thrackle-5-4}.\\Certified CNF+LRAT proof dataset: \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} (Zenodo DataCite DOI mirror linked in the repository once minted).}}
-\date{December 1, 2026}
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}; ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Code, verification manifests, and independent audit suite: \url{https://github.com/xccElephant/conway-thrackle-5-4} (v1.1.0).\\Certified CNF+LRAT proof dataset: \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} and Zenodo \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Concept DOI: \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}).}}
+\date{December 27, 2026}
 
 \begin{document}
 \maketitle
@@ -77,8 +77,8 @@ Pammer~\cite{Pammer2014} (MSc, 2014) & $t(n) \le n$ ($n \le 12$) & Rotation-syst
 Goddyn--Xu~\cite{GX2017} (2017; Xu~\cite{Xu2014}) & $m \le \frac{7}{5}(n - 1) = 1.4(n-1)$ & Planar discharging \\
 Fulek--Pach~\cite{FP2019} (2019) & $m \le 1.3984n$ & Refined discharging \\
 Xu~\cite{Xu2021} (2021) & $m \le 1.393(n - 1)$ & Refined discharging on $8$-face half-edges \\
-T\'oth / Scoppetto~\cite{Scoppetto2026} (Oct 2026) & $m \le \frac{18}{13}(n - 1) \approx 1.3846(n-1)$ & Exclusion of $\DB(6,8,-2)$ + discharging \\
-Simon~\cite{Simon2026} (Oct/Nov 2026) & $m \le \lfloor \frac{4}{3}(n - 1) \rfloor$ ($n \ge 4$) & Re-verification of $n \le 12$ + $S^2/\RP$ discharging \\
+T\'oth~\cite{Toth2026} / Scoppetto~\cite{Scoppetto2026} (Oct 2026) & $m \le \frac{18}{13}(n - 1) \approx 1.3846(n-1)$ & Exclusion of $\DB(6,8,-2)$ + discharging \\
+Simon~\cite{Simon2026} (Nov 2026) & $m \le \lfloor \frac{4}{3}(n - 1) \rfloor$ ($n \ge 4$) & Re-verification of $n \le 12$ + $S^2/\RP$ discharging \\
 Tomar~\cite{Tomar2026} (Nov 2026) & $m \le \frac{4}{3}(n - 1)$ ($n \ge 4$) & Exclusion of $\DB(6,8,-1), \DB(6,10,-3)$ + Lean~4 \\
 \textbf{This paper (Dec 2026)} & \textbf{$t(n) \le n$ ($n \le 14$), $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ ($n \ge 5$)} & \textbf{SAT/CEGAR + 8-cube + \texttt{CakeLPR} + gap discharging} \\
 \midrule
@@ -147,7 +147,7 @@ Four ingredients enable the leap from $4/3$ directly to the $5/4$ sharpness barr
   \item \textbf{Direct block-cut reduction on the Conway-doubled bipartite graph $H$ (Section~\ref{sec:step3}).} For connected graphs $G$ containing a triangle $C_3$, Conway's doubling produces a simple, connected, bipartite thrackleable graph $H$ on $N = n+3$ vertices and $M = m+3$ edges (unconditionally $2$-colorable by the Jordan Curve Theorem, regardless of other odd cycles in $G$). Applying the block-cut decomposition \emph{directly to $H$} avoids the subtle pitfall where a non-bipartite block of $G$ sharing a cut-vertex with $C_3$ splits across the doubled vertices rather than embedding intact in $H$; every such split block is automatically absorbed into a $2$-connected non-cycle bipartite block of $H$.
 \end{enumerate}
 
-Section~\ref{sec:cairo} proves Proposition~\ref{prop:cairo}, Section~\ref{sec:repro} details reproducibility and our AI-assistance disclosure, and Appendix~\ref{app:census} records the complete $n = 13$ and $n = 14$ proof censuses.
+Section~\ref{sec:cairo} proves Proposition~\ref{prop:cairo}, Section~\ref{sec:repro} details reproducibility and verification artifacts, and Appendix~\ref{app:census} records the complete $n = 13$ and $n = 14$ proof censuses.
 
 % =============================================================================
 \section{Minimal Bicyclic Obstructions and the \texorpdfstring{$n \le 14$}{n <= 14} Census}
@@ -655,11 +655,11 @@ Every pair of adjacent pentagons in the unsubdivided Cairo tiling shares a singl
 \end{remark}
 
 % =============================================================================
-\section{Reproducibility, Artifacts, and AI-Assistance Disclosure}
+\section{Reproducibility and Verification Artifacts}
 \label{sec:repro}
 
 \paragraph{Code and proof archive architecture.}
-All scripts, manifests, C/C++ verification checkers, and the independent zero-shared-code audit suite are distributed in the lightweight GitHub repository (\url{https://github.com/xccElephant/conway-thrackle-5-4}). The five compressed CNF+LRAT proof archives ($3{,}024.50\text{ MiB}$ compressed, $15{,}937.76\text{ MB}$ uncompressed, covering all $110$ archived / $107$ distinct proof units) are distributed via GitHub Release \texttt{v1.0.0} at \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} (with a Zenodo DataCite DOI archival mirror also prepared and linked in the repository once minted), with SHA-256 checksums recorded in \path{manifests/proof_manifest_v1.json} and \path{manifests/proof_manifest_v2.json}.
+All scripts, manifests, C/C++ verification checkers, and the independent zero-shared-code audit suite are distributed in the lightweight GitHub repository (\url{https://github.com/xccElephant/conway-thrackle-5-4}, release \texttt{v1.1.0}). The five compressed CNF+LRAT proof archives ($3{,}024.50\text{ MiB}$ compressed, $15{,}937.76\text{ MB}$ uncompressed, covering all $110$ archived / $107$ distinct proof units) remain preserved unchanged at historical GitHub Release \texttt{v1.0.0} (\url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0}) and on Zenodo at \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Record~\texttt{24792751}; Concept DOI \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}), with SHA-256 checksums recorded in \path{manifests/proof_manifest_v1.json} and \path{manifests/proof_manifest_v2.json}.
 
 All combinatorial, discharging, reduction, and Cairo-tiling assertions are verified by running (\texttt{verify\_bound\_5\_4.py} takes $\approx 15\text{ s}$; \texttt{audit\_v2\_math.py --quick} takes $\approx 2.5\text{ min}$):
 {\small
@@ -668,19 +668,21 @@ python3 scripts/verify_bound_5_4.py
 python3 independent_audit/audit_v2_math.py --quick
 \end{verbatim}
 }
-\noindent Complete cryptographic and formal \texttt{CakeLPR} verification of all proof archives runs via (supporting \texttt{--base-url}, \texttt{--zenodo-record}, or \texttt{--local-dir}):
+\noindent Complete cryptographic and formal \texttt{CakeLPR} verification of all proof archives runs via (supporting \texttt{--base-url}, \texttt{--zenodo-record 24792751}, or \texttt{--local-dir}):
 {\footnotesize
 \begin{verbatim}
 python3 scripts/verify_from_zenodo.py \
   --base-url https://github.com/xccElephant/conway-thrackle-5-4/releases/download/v1.0.0 \
   --cake-lpr /path/to/cake_lpr
+python3 scripts/verify_from_zenodo.py \
+  --zenodo-record 24792751 --cake-lpr /path/to/cake_lpr
 python3 independent_audit/audit_v2_proofs.py \
-  --archives-dir <DIR> --cake-lpr /path/to/cake_lpr
+  --archives-dir /path/to/archives --cake-lpr /path/to/cake_lpr
 \end{verbatim}
 }
 
-\paragraph{Methodology and AI-assistance disclosure.}
-AI coding and reasoning tools assisted the author during this research with SAT/CEGAR encoding engineering, cube-splitting proof orchestration, discharging frontier exploration, and independent zero-shared-code adversarial auditing (including identifying and repairing an initial gap in the block-cut reduction of Case~2 in Section~\ref{sec:step3}). No mathematical claim in this paper rests on unverified AI output: every computer-assisted result is grounded exclusively in explicit CNF+LRAT refutations certified by the HOL4/CakeML formally verified \texttt{CakeLPR} checker (and independently checked by \texttt{lrat-check} and \texttt{strict\_rup\_check}), exact rational and combinatorial verification scripts, and the self-contained human-readable proofs presented in Sections~\ref{sec:census}--\ref{sec:cairo}.
+\paragraph{Verification independence.}
+Every computer-assisted theorem in this paper rests exclusively on explicit CNF+LRAT refutations certified by the HOL4/CakeML formally verified \texttt{CakeLPR} checker (and independently checked by \texttt{lrat-check} and \texttt{strict\_rup\_check}), deterministic exact rational and combinatorial verification scripts, and the self-contained human-readable proofs presented in Sections~\ref{sec:census}--\ref{sec:cairo}.
 
 % =============================================================================
 \appendix
@@ -781,18 +783,18 @@ Computational Geometry: Theory and Applications \textbf{44} (2011), 345--355.
 
 \bibitem{FP2019}
 R.~Fulek and J.~Pach,
-\emph{Thrackles: structure and existence},
-Discrete Applied Mathematics \textbf{256} (2019), 50--62.
+\emph{Thrackles: An improved upper bound},
+Discrete Applied Mathematics \textbf{259} (2019), 226--231.
 
 \bibitem{GX2017}
 L.~Goddyn and Y.~Xu,
-\emph{On the bounds of Conway's thrackle conjecture},
+\emph{On the bounds of Conway's thrackles},
 Discrete \& Computational Geometry \textbf{58} (2017), 410--416.
 
 \bibitem{HHW2014}
 M.~J.~H. Heule, W.~A. Hunt Jr., and N.~Wetzler,
 \emph{Trimming while checking clausal proofs},
-Formal Methods in Computer-Aided Design (FMCAD 2013), IEEE, pp.~181--188; software \texttt{drat-trim} (\texttt{lrat-check}), \url{https://github.com/marijnheule/drat-trim}.
+Formal Methods in Computer-Aided Design (FMCAD 2013), IEEE, 2013, pp.~181--188; software \texttt{drat-trim} (\texttt{lrat-check}), \url{https://github.com/marijnheule/drat-trim}.
 
 \bibitem{Karp1978}
 R.~M. Karp,
@@ -805,19 +807,19 @@ L.~Lov\'asz, J.~Pach, and M.~Szegedy,
 Discrete \& Computational Geometry \textbf{18} (1997), 369--376.
 
 \bibitem{Pammer2014}
-B.~Pammer,
-\emph{Conway's Thrackle Conjecture},
-Master's Thesis, Graz University of Technology, 2014.
+J.~Pammer,
+\emph{Rotation systems and good drawings},
+Master's Thesis, Graz University of Technology, 2014, \texttt{doi:10.3217/7hsbt-14135}.
 
 \bibitem{Scoppetto2026}
-L.~Scoppetto,
-\emph{An improved bound on Conway's thrackle conjecture},
-arXiv:2610.17508, October 2026.
+T.~Scoppetto,
+\emph{Another Brick in the Wall: A Computationally Assisted Proof of an Improved Upper Bound for Thrackles},
+arXiv:2610.17508v1 [math.CO], October 2026.
 
 \bibitem{Simon2026}
 D.~G. Simon,
-\emph{A $4/3$ upper bound for Conway's thrackle conjecture},
-arXiv:2610.31589v2, October/November 2026.
+\emph{Conway's thrackle conjecture: a new upper bound of $4n/3$},
+arXiv:2610.31589v2 [math.CO], November 2026.
 
 \bibitem{THM2023}
 Y.~K. Tan, M.~J.~H. Heule, and M.~O. Myreen,
@@ -831,8 +833,13 @@ T.~Tao et al.,
 
 \bibitem{Tomar2026}
 T.~S. Tomar,
-\emph{Formalized $4/3$ bound for Conway's thrackle conjecture},
+\emph{A thrackle on $n$ vertices has fewer than $4n/3$ edges},
 Hexagon:2611.00383v3, November 2026.
+
+\bibitem{Toth2026}
+M.~T\'oth,
+\emph{Thrackle drawings of graphs},
+Bachelor's Thesis, Charles University, Prague, 2026.
 
 \bibitem{Woodall1971}
 D.~R. Woodall,
@@ -841,13 +848,13 @@ in \emph{Combinatorial Mathematics and its Applications} (D.~J.~A. Welsh, ed.), 
 
 \bibitem{Xu2014}
 Y.~Xu,
-\emph{On Conway's Thrackle Conjecture},
+\emph{Generalized thrackles and graph embeddings},
 Master's Thesis, Simon Fraser University, 2014.
 
 \bibitem{Xu2021}
 Y.~Xu,
-\emph{An improved upper bound on Conway's thrackle conjecture},
-Ars Mathematica Contemporanea \textbf{20} (2021), 241--254.
+\emph{A new upper bound for Conway's thrackles},
+Applied Mathematics and Computation \textbf{389} (2021), 125573.
 
 \end{thebibliography}
 

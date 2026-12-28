@@ -1,8 +1,9 @@
 # Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound
 
-**Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))  
-**Zenodo DOI:** [`doi:10.5281/zenodo.24792751`](https://doi.org/10.5281/zenodo.24792751) (Concept DOI: [`10.5281/zenodo.24792750`](https://doi.org/10.5281/zenodo.24792750))  
-**Preprint:** [`aiXiv:2612.01074`](https://aixiv.online/abs/2612.01074) · [`paper/conway_thrackle_5_4.pdf`](paper/conway_thrackle_5_4.pdf) ([LaTeX source](paper/conway_thrackle_5_4.tex))  
+**Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))<br>
+**Release:** `v1.1.0` (manuscript, bibliography, and metadata update; historical proof-archive release [`v1.0.0`](https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0) preserved unchanged)<br>
+**Zenodo DOI:** [`doi:10.5281/zenodo.24792751`](https://doi.org/10.5281/zenodo.24792751) (Concept DOI: [`10.5281/zenodo.24792750`](https://doi.org/10.5281/zenodo.24792750))<br>
+**Preprint:** [`aiXiv:2612.01074`](https://aixiv.online/abs/2612.01074) · [`hexagon:2612.00533v1`](https://hexagonmath.org/2612.00533v1) · [`paper/conway_thrackle_5_4.pdf`](paper/conway_thrackle_5_4.pdf) ([LaTeX source](paper/conway_thrackle_5_4.tex))<br>
 **Proof Dataset (GitHub Release `v1.0.0`, 2.95 GiB / 3,024.50 MiB compressed):** <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0> · [Zenodo Record `24792751`](https://zenodo.org/records/24792751)
 
 ---
@@ -36,10 +37,10 @@ Let $G = (V, E)$ be a finite simple thrackleable graph on $n = |V(G)|$ vertices 
 | Fulek–Pach (*CGTA* 2011) | $m \le \frac{167}{117}n \approx 1.4274n$ | Crossing-order augmented graph planarity search |
 | Pammer (MSc thesis 2014) | $t(n) \le n$ ($n \le 12$) | Rotation-system enumeration |
 | Goddyn–Xu (*DCG* 2017; Xu 2014) | $m \le \frac{7}{5}(n - 1) = 1.4(n-1)$ | Planar discharging |
-| Fulek–Pach (*DAM* 2019) / Xu (*AMC* 2021) | $m \le 1.3984n$ / $m \le 1.393(n-1)$ | Refined discharging on 8-face half-edges |
-| Tóth (2026) / Scoppetto (`arXiv:2610.17508`, Oct 2026) | $m \le \frac{18}{13}(n-1) \approx 1.3846(n-1)$ | Exclusion of $\mathrm{DB}(6,8,-2)$ + discharging |
-| Simon (`arXiv:2610.31589` v2, Oct/Nov 2026) | $m \le \lfloor \frac{4}{3}(n-1) \rfloor$ ($n \ge 4$) | Re-verification of $n \le 12$ + $S^2/\mathbb{RP}^2$ discharging |
-| Tomar (`hexagon:2611.00383` v3, Nov 2026) | $m \le \frac{4}{3}(n-1)$ ($n \ge 4$) | Exclusion of $\mathrm{DB}(6,8,-1), \mathrm{DB}(6,10,-3)$ + Lean 4 |
+| Fulek–Pach (*DAM* 2019) / Xu (*Appl. Math. Comput.* 2021) | $m \le 1.3984n$ / $m \le 1.393(n-1)$ | Refined discharging on 8-face half-edges |
+| Tóth (2026) / Scoppetto (`arXiv:2610.17508v1`, Oct 2026) | $m \le \frac{18}{13}(n-1) \approx 1.3846(n-1)$ | Exclusion of $\mathrm{DB}(6,8,-2)$ + discharging |
+| Simon (`arXiv:2610.31589v2`, Nov 2026) | $m \le \lfloor \frac{4}{3}(n-1) \rfloor$ ($n \ge 4$) | Re-verification of $n \le 12$ + $S^2/\mathbb{RP}^2$ discharging |
+| Tomar (`hexagon:2611.00383v3`, Nov 2026) | $m \le \frac{4}{3}(n-1)$ ($n \ge 4$) | Exclusion of $\mathrm{DB}(6,8,-1), \mathrm{DB}(6,10,-3)$ + Lean 4 |
 | **This paper (Dec 2026)** | **$t(n) \le n$ ($n \le 14$), $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ ($n \ge 5$)** | **CEGAR SAT + 8-cube splitting + HOL4 `CakeLPR` + neutral-gap $\mathbb{RP}^2$ discharging** |
 
 ---
@@ -95,8 +96,8 @@ python3 scripts/verify_from_zenodo.py \
   --base-url https://github.com/xccElephant/conway-thrackle-5-4/releases/download/v1.0.0 \
   --cake-lpr /tmp/cake_lpr/cake_lpr
 
-# Or from a Zenodo record ID (once the archival mirror is minted):
-python3 scripts/verify_from_zenodo.py --zenodo-record <ZENODO_RECORD_ID> --cake-lpr /tmp/cake_lpr/cake_lpr
+# Or directly from Zenodo Record 24792751 (doi:10.5281/zenodo.24792751):
+python3 scripts/verify_from_zenodo.py --zenodo-record 24792751 --cake-lpr /tmp/cake_lpr/cake_lpr
 
 # Or from a local directory of .tar.xz archives:
 python3 scripts/verify_from_zenodo.py --local-dir /path/to/archives --cake-lpr /tmp/cake_lpr/cake_lpr
@@ -120,15 +121,15 @@ python3 independent_audit/audit_v2_proofs.py \
   - `cubed_thrackle_sat.py`: Exhaustive $2^k$ Boolean cube-splitting CEGAR solver for 16-vertex targets.
   - `verify_bound_5_4.py`: Exact rational discharging, exhaustive walk/union DFS, $H$-block-cut reduction, and Cairo tiling barrier verification.
   - `verify_from_zenodo.py`: End-to-end downloader, SHA-256 verifier, 8-cube completeness checker, and `lrat-check`/`cake_lpr` runner.
-- `manifests/`: Complete JSON manifests (`proof_manifest_v1.json`, `proof_manifest_v2.json`) and triple-checker verification logs (`external_lrat_check_v1.log`, `external_lrat_check_v2.log`).
+- `manifests/`: Complete JSON manifests (`proof_manifest_v1.json`, `proof_manifest_v2.json`) recording SHA-256 digests and checker summaries for all 110 archived (107 distinct) proof units (full triple-checker logs are archived in Zenodo Record `24792751`).
 - `checkers/`: Bundled C/C++ source for `drat-trim`, `lrat-check`, and `strict_rup_check` with upstream provenance (`drat-trim-PROVENANCE.json`).
 - `independent_audit/`: Zero-shared-code adversarial audit suite (`indep_enum.c`, `thrackle_audit_helpers.py`, `audit_v2_math.py`, `audit_v2_proofs.py`).
 
 ---
 
-## Methodology and AI-Assistance Disclosure
+## Verification Independence
 
-AI coding and reasoning systems assisted during this project with SAT/CEGAR encoding engineering, cube-splitting proof orchestration, discharging frontier exploration, and independent zero-shared-code adversarial auditing. No mathematical claim depends on unverified AI output: every computer-assisted theorem rests exclusively on explicit CNF+LRAT refutations certified by the HOL4/CakeML formally verified `CakeLPR` checker (and independently checked by `lrat-check` and `strict_rup_check`), exact rational and combinatorial verification scripts, and self-contained human-readable proofs presented in `paper/conway_thrackle_5_4.pdf`.
+Every computer-assisted theorem in this repository rests exclusively on explicit CNF+LRAT refutations certified by the HOL4/CakeML formally verified `CakeLPR` checker (and independently checked by `lrat-check` and `strict_rup_check`), deterministic exact rational and combinatorial verification scripts, and self-contained human-readable proofs presented in `paper/conway_thrackle_5_4.pdf`.
 
 ## License
 

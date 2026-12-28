@@ -15,8 +15,17 @@
 """
 from collections import Counter
 from fractions import Fraction
+from pathlib import Path
+import sys
 import networkx as nx
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from thrackle_sat_v2 import make_graph_from_spec
+
+
+def require(cond: bool, msg: str = "verification check failed") -> None:
+    if not cond:
+        raise RuntimeError(msg)
 
 
 def verify_n14_completeness():
@@ -31,19 +40,19 @@ def verify_n14_completeness():
             for s in range(0, 15):
                 if p + q + s - 1 == 14:
                     specs.append((f"db_{p}_{q}_{s}", f"db:{p},{q},{s}"))
-    assert len(specs) == 48
+    require(len(specs) == 48, f"Expected 48 specs, got {len(specs)}")
     graphs = []
     for name, spec in specs:
         n, edges = make_graph_from_spec(spec)
         G = nx.Graph()
         G.add_nodes_from(range(n))
         G.add_edges_from(edges)
-        assert G.number_of_nodes() == 14 and G.number_of_edges() == 15
-        assert nx.is_connected(G) and min(dict(G.degree()).values()) >= 2
+        require(G.number_of_nodes() == 14 and G.number_of_edges() == 15, f"Unexpected size for {name}")
+        require(nx.is_connected(G) and min(dict(G.degree()).values()) >= 2, f"Not connected/min-deg>=2: {name}")
         graphs.append((name, G))
     for i in range(len(graphs)):
         for j in range(i + 1, len(graphs)):
-            assert not nx.is_isomorphic(graphs[i][1], graphs[j][1])
+            require(not nx.is_isomorphic(graphs[i][1], graphs[j][1]), f"Isomorphic pair: {graphs[i][0]}, {graphs[j][0]}")
     print("PASS 1: All 48 minimal 14-vertex bicycles (18 thetas + 30 dumbbells) verified pairwise non-isomorphic.")
 
 
@@ -109,7 +118,7 @@ def verify_c8_c10_sharing_edge(forbidden):
             for i in range(10):
                 G.add_edge(path[i], path[(i + 1) % 10])
             reason = is_excluded(G, forbidden)
-            assert reason is not None, f"Unexcluded C8 U C10: {path}"
+            require(reason is not None, f"Unexcluded C8 U C10: {path}")
             counts[reason] += 1
             return
         for nxt in range(2, max_v + 2):
@@ -148,7 +157,7 @@ def verify_walk_runs(forbidden, cycle_len, walk_len, s_vals):
                 for i in range(walk_len):
                     G.add_edge(walk[i], walk[(i + 1) % walk_len])
                 reason = is_excluded(G, forbidden)
-                assert reason is not None, f"Unexcluded walk C{cycle_len}+W{walk_len} s={s}: {walk}"
+                require(reason is not None, f"Unexcluded walk C{cycle_len}+W{walk_len} s={s}: {walk}")
                 counts[(s, reason)] += 1
                 return
             for nxt in range(max_v + 2):
@@ -186,10 +195,10 @@ def verify_walk_runs(forbidden, cycle_len, walk_len, s_vals):
 def verify_discharging_5_4():
     d_star = Fraction(10, 1)
     c = d_star / (d_star - 2)
-    assert c == Fraction(5, 4)
+    require(c == Fraction(5, 4), f"Unexpected c={c}")
     a6 = (d_star - 6) / 6  # 2/3
     a8 = (d_star - 8) / 8  # 1/4
-    assert a6 == Fraction(2, 3) and a8 == Fraction(1, 4)
+    require(a6 == Fraction(2, 3) and a8 == Fraction(1, 4), "Unexpected discharging weights")
 
     def max_cost_exact(d, r6, r8, gap66=4, gap68=2, gap88=2):
         best = Fraction(0)
@@ -239,7 +248,7 @@ def verify_discharging_5_4():
         r6 = 0 if d < 12 else (1 if d == 12 else (3 if d == 14 else 5))
         r8 = 0 if d < 12 else (4 if d == 12 else 7)
         cost = max_cost_exact(d, r6, r8, 4, 2, 2)
-        assert d - cost >= d_star, f"FAILED at d={d}: rem={d-cost}"
+        require(d - cost >= d_star, f"FAILED at d={d}: rem={d-cost}")
 
     # Analytic density bound for ALL d >= 16:
     # Charge each run to its own edges plus half the adjacent gaps (or charge each 6-run(r) to r+2 edges
@@ -254,35 +263,35 @@ def verify_discharging_5_4():
     #     Check ALL (r in 1..5, s in 1..7) for 2-cycle 6(r) - gap2 - 8(s) - gap2:
     max_mean = Fraction(10, 27)
     for r in range(1, 6):
-        assert Fraction(r * a6, r + 4) <= max_mean
+        require(Fraction(r * a6, r + 4) <= max_mean, f"6-self-loop failed for r={r}")
         for s in range(1, 8):
-            assert Fraction(r * a6 + s * a8, r + s + 4) <= max_mean
+            require(Fraction(r * a6 + s * a8, r + s + 4) <= max_mean, f"6-8-6 cycle failed for r={r}, s={s}")
     for s in range(1, 8):
-        assert Fraction(s * a8, s + 2) <= max_mean
+        require(Fraction(s * a8, s + 2) <= max_mean, f"8-self-loop failed for s={s}")
     # By Karp's max cycle mean theorem, EVERY valid cyclic packing on a cycle of length d >= 16
     # has cost <= (10/27)*d, so rem >= (17/27)*d >= (17/27)*16 = 272/27 > 10!!
-    assert Fraction(17 * 16, 27) > d_star
+    require(Fraction(17 * 16, 27) > d_star, "Analytic d>=16 bound failed")
 
     # Global reduction inequalities for c = 5/4:
     # Item 1: Connected triangle-free G (n >= 1):
     #   Every block B has g(B) = c*(v_B - 1) - e_B >= 0:
     #   K_2 -> 1/4; C_k (k>=5) -> (k-5)/4 >= 0; 2-conn non-cycle -> >= 0.
-    assert c * 1 - 1 == Fraction(1, 4)
+    require(c * 1 - 1 == Fraction(1, 4), "K_2 surplus mismatch")
     for k in range(5, 20):
-        assert c * (k - 1) - k >= 0
+        require(c * (k - 1) - k >= 0, f"C_{k} surplus negative")
 
     # Item 2: Connected G containing a triangle C_3 (n >= 5), Conway-doubled to bipartite H (N=n+3, M=m+3):
     #   Every block B_H of H has g_tilde(B_H) = c*(v - 1) - e > 0:
     g_k2 = c * 1 - 1
-    assert g_k2 == Fraction(1, 4)
+    require(g_k2 == Fraction(1, 4), "H K_2 surplus mismatch")
     for k in range(3, 15):
-        assert c * (2 * k - 1) - 2 * k == Fraction(2 * k - 5, 4) >= Fraction(1, 4)
+        require(c * (2 * k - 1) - 2 * k == Fraction(2 * k - 5, 4) >= Fraction(1, 4), f"H C_{2*k} surplus mismatch")
     g_c6 = c * 5 - 6
-    assert g_c6 == Fraction(1, 4)
+    require(g_c6 == Fraction(1, 4), "H C_6 surplus mismatch")
     #   Case (2a): H has a 2-connected non-cycle bipartite block B_H (chi=2 => g_tilde(B_H) >= c = 5/4):
     #     c*(N - 1) - M >= 5/4 => M <= c*(N - 2) = c*(n + 1) => m = M - 3 <= c*(n - 1) + (2c - 3)
     margin_2a = 2 * c - 3
-    assert margin_2a == Fraction(-1, 2) < 0
+    require(margin_2a == Fraction(-1, 2) < 0, "Case 2a margin mismatch")
     #   Concrete edge-case sanity check: non-bipartite block sharing cut-vertex x in V(C_3), e.g., G = DB(3, 13, 0)
     #     (n=15, m=16): Conway doubling splits x -> x_I, x_O, turning C_3 U_x C_13 into a single 2-connected
     #     non-cycle bipartite theta graph H = Theta(3, 3, 13) on N=18, M=19 (falls into Case 2a!).
@@ -294,14 +303,14 @@ def verify_discharging_5_4():
     p_nodes = [0] + list(range(6, 18)) + [3]
     for u, v in zip(p_nodes, p_nodes[1:]):
         H_ex.add_edge(u, v)
-    assert H_ex.number_of_nodes() == n_ex + 3 and H_ex.number_of_edges() == m_ex + 3
-    assert nx.is_bipartite(H_ex) and nx.is_biconnected(H_ex) and H_ex.number_of_edges() > H_ex.number_of_nodes()
-    assert m_ex <= c * (n_ex - 1)
+    require(H_ex.number_of_nodes() == n_ex + 3 and H_ex.number_of_edges() == m_ex + 3, "H_ex size mismatch")
+    require(nx.is_bipartite(H_ex) and nx.is_biconnected(H_ex) and H_ex.number_of_edges() > H_ex.number_of_nodes(), "H_ex structure mismatch")
+    require(m_ex <= c * (n_ex - 1), "H_ex bound failed")
 
     #   Case (2b): H is unicyclic (M = N => m = n <= c*(n - 1) for all n >= 5; tight at n = 5):
-    assert 4 > c * (4 - 1)  # n=4 exception (C_3 + pendant)
+    require(4 > c * (4 - 1), "n=4 threshold check failed")  # n=4 exception (C_3 + pendant)
     for n_uni in range(5, 20):
-        assert n_uni <= c * (n_uni - 1)
+        require(n_uni <= c * (n_uni - 1), f"Unicyclic check failed for n={n_uni}")
 
     #   Case (2c): Every 2-conn block of H is an even cycle and H has >= 2 cycle blocks:
     #     Closest other cycle block C_{2k} (k>=3) at bridge distance l>=0 lifts injectively to DB(3,2k,l) <= G
@@ -312,15 +321,15 @@ def verify_discharging_5_4():
         for ell in range(0, 15):
             if 2 * k + ell >= 13:
                 surplus_H = g_c6 + ell * g_k2 + (c * (2 * k - 1) - 2 * k)
-                assert surplus_H == Fraction(2 * k + ell - 4, 4) >= Fraction(9, 4)
+                require(surplus_H == Fraction(2 * k + ell - 4, 4) >= Fraction(9, 4), f"Case 2c surplus failed for k={k}, ell={ell}")
                 # m - c*(n - 1) <= 3c - 3 - surplus_H
                 margin_2c = 3 * c - 3 - surplus_H
-                assert margin_2c <= Fraction(-3, 2) < 0
+                require(margin_2c <= Fraction(-3, 2) < 0, f"Case 2c margin failed for k={k}, ell={ell}")
 
     # Item 3: Disconnected components (r >= 2, n >= 5):
     #   min deficit per component = min(c, 2c-1, 3c-3, 4c-4) = 3/4; 2*(3/4) = 3/2 > 5/4 = c.
     min_def = min(c, 2 * c - 1, 3 * c - 3, 4 * c - 4)
-    assert min_def == Fraction(3, 4) and 2 * min_def > c
+    require(min_def == Fraction(3, 4) and 2 * min_def > c, "Disconnected deficit check failed")
     print(f"PASS 3: Exact rational discharging (d*=10, c=5/4) & all H-block-cut / global reductions verified!")
 
 
@@ -413,7 +422,7 @@ def verify_cairo_tightness_barrier():
                 G0.add_edge(("Q", x, y), ("a", x, y + 1))
 
     G0 = nx.k_core(G0, 2)
-    assert nx.is_planar(G0), "Cairo patch not planar!"
+    require(nx.is_planar(G0), "Cairo patch not planar!")
     # Verify exact girth of G0 is 5 (no 3-cycles, no 4-cycles!)
     shortest_cyc = 999
     for u, v in list(G0.edges()):
@@ -421,7 +430,7 @@ def verify_cairo_tightness_barrier():
         if nx.has_path(G0, u, v):
             shortest_cyc = min(shortest_cyc, nx.shortest_path_length(G0, u, v) + 1)
         G0.add_edge(u, v)
-    assert shortest_cyc == 5, f"Expected girth 5, got {shortest_cyc}"
+    require(shortest_cyc == 5, f"Expected girth 5, got {shortest_cyc}")
     # Check: every connected bicyclic subgraph J of G0 (min deg >= 2, e >= v + 1) has v + e >= 17!
     # Since girth(G0) = 5, any simple graph J of girth >= 5 with e >= v + 1 has:
     #   - If J is a theta(a,b,c): two shortest paths give a+b >= 5, so min(a+b+c) = 1+4+4=9 (v=8, e=9 => v+e=17)
@@ -436,7 +445,7 @@ def verify_cairo_tightness_barrier():
             # Count internally disjoint paths of lengths <= 3 between u and v!
             p2 = [w for w in G0.neighbors(u) if G0.has_edge(w, v)]
             if len(p2) >= 2:
-                raise AssertionError("Found 4-cycle!")
+                raise RuntimeError("Found 4-cycle!")
             if len(p2) == 1:
                 mid = p2[0]
                 # Check if G0 - mid has TWO internally disjoint paths of length 3 between u and v!
@@ -447,7 +456,7 @@ def verify_cairo_tightness_barrier():
                     for j in range(i + 1, len(paths3)):
                         if set(paths3[i][1:-1]).isdisjoint(paths3[j][1:-1]):
                             has_theta_233 = True
-    assert not has_theta_233, "Found forbidden Theta(2,3,3) in planar Cairo patch!"
+    require(not has_theta_233, "Found forbidden Theta(2,3,3) in planar Cairo patch!")
     # Also verify on a 6x6 periodic torus (proving girth 5 and ZERO Theta(2,3,3) on the infinite periodic Cairo tiling,
     # hence on EVERY finite planar patch of arbitrary size r >= 1!):
     rt = 6
@@ -464,20 +473,20 @@ def verify_cairo_tightness_barrier():
             Gt.add_edge(("P", x, y), ("d", x, (y - 1) % rt))
             Gt.add_edge(("Q", x, y), ("d", (x + 1) % rt, y))
             Gt.add_edge(("Q", x, y), ("a", x, (y + 1) % rt))
-    assert Gt.number_of_nodes() == 6 * rt * rt and Gt.number_of_edges() == 10 * rt * rt
-    assert Counter(dict(Gt.degree()).values()) == {3: 4 * rt * rt, 4: 2 * rt * rt}
+    require(Gt.number_of_nodes() == 6 * rt * rt and Gt.number_of_edges() == 10 * rt * rt, "Cairo torus size mismatch")
+    require(Counter(dict(Gt.degree()).values()) == {3: 4 * rt * rt, 4: 2 * rt * rt}, "Cairo torus degree sequence mismatch")
     girth_t = 999
     for u, v in list(Gt.edges()):
         Gt.remove_edge(u, v)
         girth_t = min(girth_t, nx.shortest_path_length(Gt, u, v) + 1)
         Gt.add_edge(u, v)
-    assert girth_t == 5, f"Expected torus girth 5, got {girth_t}"
+    require(girth_t == 5, f"Expected torus girth 5, got {girth_t}")
     for u in Gt.nodes():
         for v in Gt.nodes():
             if u >= v:
                 continue
             p2 = [w for w in Gt.neighbors(u) if Gt.has_edge(w, v)]
-            assert len(p2) <= 1, "Found 4-cycle on Cairo torus!"
+            require(len(p2) <= 1, "Found 4-cycle on Cairo torus!")
             if len(p2) == 1:
                 mid = p2[0]
                 G_sub = Gt.copy()
@@ -485,7 +494,7 @@ def verify_cairo_tightness_barrier():
                 paths3 = [p for p in nx.all_simple_paths(G_sub, u, v, cutoff=3) if len(p) == 4]
                 for i in range(len(paths3)):
                     for j in range(i + 1, len(paths3)):
-                        assert not set(paths3[i][1:-1]).isdisjoint(paths3[j][1:-1]), "Found Theta(2,3,3) on Cairo torus!"
+                        require(not set(paths3[i][1:-1]).isdisjoint(paths3[j][1:-1]), "Found Theta(2,3,3) on Cairo torus!")
 
     # Subdivide G0 once:
     G1 = nx.Graph()
@@ -493,7 +502,7 @@ def verify_cairo_tightness_barrier():
         w = ("sub", idx)
         G1.add_edge(u, w)
         G1.add_edge(w, v)
-    assert nx.is_bipartite(G1) and nx.is_planar(G1)
+    require(nx.is_bipartite(G1) and nx.is_planar(G1), "Subdivided Cairo patch failed bipartite/planar check")
     n0, m0 = G0.number_of_nodes(), G0.number_of_edges()
     n1, m1 = G1.number_of_nodes(), G1.number_of_edges()
     print(f"PASS 4: Cairo planar patch (r={r}) & {rt}x{rt} torus verified: girth=5, has_Theta233=False (asserted!), "

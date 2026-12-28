@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you cite this software, proof dataset, or preprint, please use the metadata below."
 type: software
 title: "Conway's Thrackle Conjecture for n <= 14 and the Sharp 5/4 Upper Bound via Formally Verified SAT Proofs"
-version: 2.0.0
-date-released: "2026-12-01"
+version: 1.1.0
+date-released: "2026-12-27"
 doi: 10.5281/zenodo.24792751
 url: "https://doi.org/10.5281/zenodo.24792751"
 repository-code: "https://github.com/xccElephant/conway-thrackle-5-4"
@@ -45,6 +45,9 @@ identifiers:
     value: "https://aixiv.online/abs/2612.01074"
     description: "aiXiv preprint (aiXiv:2612.01074)"
   - type: url
+    value: "https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.1.0"
+    description: "GitHub release v1.1.0 (manuscript, bibliography, and metadata update)"
+  - type: url
     value: "https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0"
     description: "GitHub archival release v1.0.0 (2.95 GiB CakeLPR-verified proof archives)"
 preferred-citation:
@@ -59,4 +62,4 @@ preferred-citation:
   month: 12
   doi: 10.5281/zenodo.24792751
   url: "https://hexagonmath.org/2612.00533v1"
-  notes: "Concept DOI: 10.5281/zenodo.24792750; Hexagon: hexagon:2612.00533v1; aiXiv: aiXiv:2612.01074; GitHub Release v1.0.0."
+  notes: "Version 1.1.0; Concept DOI: 10.5281/zenodo.24792750; Hexagon: hexagon:2612.00533v1; aiXiv: aiXiv:2612.01074; historical proof-archive release: GitHub Release v1.0.0."
