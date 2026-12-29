@@ -28,8 +28,8 @@
 \newcommand{\DB}{\mathrm{DB}}
 
 \title{\bfseries Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound via Formally Verified SAT Proofs}
-\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}; ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Code, verification manifests, and independent audit suite: \url{https://github.com/xccElephant/conway-thrackle-5-4} (v1.1.0).\\Certified CNF+LRAT proof dataset: \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} and Zenodo \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Concept DOI: \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}).}}
-\date{December 27, 2026}
+\author{Chucheng Xiang\thanks{Email: \texttt{xcc2020@mail.ustc.edu.cn}; ORCID: \href{https://orcid.org/0009-0000-3310-5528}{\texttt{0009-0000-3310-5528}}. Code, verification manifests, and independent audit suite: \url{https://github.com/xccElephant/conway-thrackle-5-4} (v1.1.1).\\Certified CNF+LRAT proof dataset: \url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0} and Zenodo \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Concept DOI: \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}).}}
+\date{December 29, 2026}
 
 \begin{document}
 \maketitle
@@ -78,8 +78,8 @@ Goddyn--Xu~\cite{GX2017} (2017; Xu~\cite{Xu2014}) & $m \le \frac{7}{5}(n - 1) = 
 Fulek--Pach~\cite{FP2019} (2019) & $m \le 1.3984n$ & Refined discharging \\
 Xu~\cite{Xu2021} (2021) & $m \le 1.393(n - 1)$ & Refined discharging on $8$-face half-edges \\
 T\'oth~\cite{Toth2026} / Scoppetto~\cite{Scoppetto2026} (Oct 2026) & $m \le \frac{18}{13}(n - 1) \approx 1.3846(n-1)$ & Exclusion of $\DB(6,8,-2)$ + discharging \\
+Tomar~\cite{Tomar2026} (22 Oct 2026) & $m \le \frac{4}{3}(n - 1)$ ($n \ge 4$) & Exclusion of $\DB(6,8,-1), \DB(6,10,-3)$ + Lean~4 \\
 Simon~\cite{Simon2026} (Nov 2026) & $m \le \lfloor \frac{4}{3}(n - 1) \rfloor$ ($n \ge 4$) & Re-verification of $n \le 12$ + $S^2/\RP$ discharging \\
-Tomar~\cite{Tomar2026} (Nov 2026) & $m \le \frac{4}{3}(n - 1)$ ($n \ge 4$) & Exclusion of $\DB(6,8,-1), \DB(6,10,-3)$ + Lean~4 \\
 \textbf{This paper (Dec 2026)} & \textbf{$t(n) \le n$ ($n \le 14$), $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ ($n \ge 5$)} & \textbf{SAT/CEGAR + 8-cube + \texttt{CakeLPR} + gap discharging} \\
 \midrule
 Conway's Conjecture (lower) & $m \le n$ ($C_{78} = 1$) & Cycles $C_k$ ($k \ge 5$) are thrackleable \\
@@ -659,7 +659,7 @@ Every pair of adjacent pentagons in the unsubdivided Cairo tiling shares a singl
 \label{sec:repro}
 
 \paragraph{Code and proof archive architecture.}
-All scripts, manifests, C/C++ verification checkers, and the independent zero-shared-code audit suite are distributed in the lightweight GitHub repository (\url{https://github.com/xccElephant/conway-thrackle-5-4}, release \texttt{v1.1.0}). The five compressed CNF+LRAT proof archives ($3{,}024.50\text{ MiB}$ compressed, $15{,}937.76\text{ MB}$ uncompressed, covering all $110$ archived / $107$ distinct proof units) remain preserved unchanged at historical GitHub Release \texttt{v1.0.0} (\url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0}) and on Zenodo at \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Record~\texttt{24792751}; Concept DOI \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}), with SHA-256 checksums recorded in \path{manifests/proof_manifest_v1.json} and \path{manifests/proof_manifest_v2.json}.
+All scripts, manifests, C/C++ verification checkers, and the independent zero-shared-code audit suite are distributed in the lightweight GitHub repository (\url{https://github.com/xccElephant/conway-thrackle-5-4}, release \texttt{v1.1.1}). The five compressed CNF+LRAT proof archives ($3{,}024.50\text{ MiB}$ compressed, $15{,}937.76\text{ MB}$ uncompressed, covering all $110$ archived / $107$ distinct proof units) remain preserved unchanged at historical GitHub Release \texttt{v1.0.0} (\url{https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0}) and on Zenodo at \href{https://doi.org/10.5281/zenodo.24792751}{\texttt{doi:10.5281/zenodo.24792751}} (Record~\texttt{24792751}; Concept DOI \href{https://doi.org/10.5281/zenodo.24792750}{\texttt{10.5281/zenodo.24792750}}), with SHA-256 checksums recorded in \path{manifests/proof_manifest_v1.json} and \path{manifests/proof_manifest_v2.json}.
 
 All combinatorial, discharging, reduction, and Cairo-tiling assertions are verified by running (\texttt{verify\_bound\_5\_4.py} takes $\approx 15\text{ s}$; \texttt{audit\_v2\_math.py --quick} takes $\approx 2.5\text{ min}$):
 {\small
@@ -834,7 +834,7 @@ T.~Tao et al.,
 \bibitem{Tomar2026}
 T.~S. Tomar,
 \emph{A thrackle on $n$ vertices has fewer than $4n/3$ edges},
-Hexagon:2611.00383v3, November 2026.
+Hexagon:2611.00383v3, first posted 22 October 2026 (\texttt{doi:10.5281/zenodo.23549048}).
 
 \bibitem{Toth2026}
 M.~T\'oth,

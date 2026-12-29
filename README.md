@@ -1,9 +1,9 @@
 # Conway's Thrackle Conjecture for $n \le 14$ and the Sharp $5/4$ Upper Bound
 
 **Author:** Chucheng Xiang (`xcc2020@mail.ustc.edu.cn`, ORCID [`0009-0000-3310-5528`](https://orcid.org/0009-0000-3310-5528))<br>
-**Release:** `v1.1.0` (manuscript, bibliography, and metadata update; historical proof-archive release [`v1.0.0`](https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0) preserved unchanged)<br>
+**Release:** `v1.1.1` (citation and date metadata update; historical proof-archive release [`v1.0.0`](https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0) preserved unchanged)<br>
 **Zenodo DOI:** [`doi:10.5281/zenodo.24792751`](https://doi.org/10.5281/zenodo.24792751) (Concept DOI: [`10.5281/zenodo.24792750`](https://doi.org/10.5281/zenodo.24792750))<br>
-**Preprint:** [`aiXiv:2612.01074`](https://aixiv.online/abs/2612.01074) · [`hexagon:2612.00533v1`](https://hexagonmath.org/2612.00533v1) · [`paper/conway_thrackle_5_4.pdf`](paper/conway_thrackle_5_4.pdf) ([LaTeX source](paper/conway_thrackle_5_4.tex))<br>
+**Preprint:** [`aiXiv:2612.01074`](https://aixiv.online/abs/2612.01074) · [`hexagon:2612.00533`](https://hexagonmath.org/2612.00533) · [`paper/conway_thrackle_5_4.pdf`](paper/conway_thrackle_5_4.pdf) ([LaTeX source](paper/conway_thrackle_5_4.tex))<br>
 **Proof Dataset (GitHub Release `v1.0.0`, 2.95 GiB / 3,024.50 MiB compressed):** <https://github.com/xccElephant/conway-thrackle-5-4/releases/tag/v1.0.0> · [Zenodo Record `24792751`](https://zenodo.org/records/24792751)
 
 ---
@@ -23,7 +23,7 @@ Let $G = (V, E)$ be a finite simple thrackleable graph on $n = |V(G)|$ vertices 
    are not thrackleable. All five proofs use zero symmetry breaking (`break_reflection = False`) and pure 4-edge linear-forest prime implicant cuts (`full_cuts = 0`).
 3. **Theorem 3 (Global Upper Bound $5/4$):** Every thrackleable graph on $n \ge 5$ vertices satisfies
    $$m \le \left\lfloor \frac{5(n - 1)}{4} \right\rfloor = 1.25\,(n - 1).$$
-   Combined with Theorem 1, $t(n) < \frac{5}{4} n$ for all $n \ge 1$, establishing $C_{78} \le \frac{5}{4} = 1.2500$ (improving the November 2026 record of $4/3$ and reducing the gap to Conway's $m \le n$ conjecture by 25%).
+   Combined with Theorem 1, $t(n) < \frac{5}{4} n$ for all $n \ge 1$, establishing $C_{78} \le \frac{5}{4} = 1.2500$ (improving the October 2026 record of $4/3$ and reducing the gap to Conway's $m \le n$ conjecture by 25%).
 4. **Proposition 4 (Tightness Barrier):** Subdividing every edge of the $r \times r$ Cairo pentagonal tiling once yields a family of bipartite planar graphs of girth $10$ with no connected bicyclic subgraph on $\le 16$ vertices and $m/n \to \frac{5}{4}$. Hence $\frac{5}{4}$ is sharp for any local exclusion argument restricted to $\le 16$-vertex obstructions.
 
 ---
@@ -39,8 +39,8 @@ Let $G = (V, E)$ be a finite simple thrackleable graph on $n = |V(G)|$ vertices 
 | Goddyn–Xu (*DCG* 2017; Xu 2014) | $m \le \frac{7}{5}(n - 1) = 1.4(n-1)$ | Planar discharging |
 | Fulek–Pach (*DAM* 2019) / Xu (*Appl. Math. Comput.* 2021) | $m \le 1.3984n$ / $m \le 1.393(n-1)$ | Refined discharging on 8-face half-edges |
 | Tóth (2026) / Scoppetto (`arXiv:2610.17508v1`, Oct 2026) | $m \le \frac{18}{13}(n-1) \approx 1.3846(n-1)$ | Exclusion of $\mathrm{DB}(6,8,-2)$ + discharging |
+| Tomar (`hexagon:2611.00383v3`, first posted 22 Oct 2026) | $m \le \frac{4}{3}(n-1)$ ($n \ge 4$) | Exclusion of $\mathrm{DB}(6,8,-1), \mathrm{DB}(6,10,-3)$ + Lean 4 |
 | Simon (`arXiv:2610.31589v2`, Nov 2026) | $m \le \lfloor \frac{4}{3}(n-1) \rfloor$ ($n \ge 4$) | Re-verification of $n \le 12$ + $S^2/\mathbb{RP}^2$ discharging |
-| Tomar (`hexagon:2611.00383v3`, Nov 2026) | $m \le \frac{4}{3}(n-1)$ ($n \ge 4$) | Exclusion of $\mathrm{DB}(6,8,-1), \mathrm{DB}(6,10,-3)$ + Lean 4 |
 | **This paper (Dec 2026)** | **$t(n) \le n$ ($n \le 14$), $m \le \lfloor \frac{5(n-1)}{4} \rfloor$ ($n \ge 5$)** | **CEGAR SAT + 8-cube splitting + HOL4 `CakeLPR` + neutral-gap $\mathbb{RP}^2$ discharging** |
 
 ---
